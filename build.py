@@ -1,4 +1,4 @@
-# steam.json + genrank.json(tools/records.py) → public/data.js, 첫 화면의 게임 수·주차
+# steam.json + genrank.json(tools/records.py) → public/data.js, index.html의 남은 출구 첫 값·주차
 import json, os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 G = json.load(open(f'{D}/steam.json', encoding='utf-8'))
@@ -26,6 +26,6 @@ j = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 WK = R['W'][-1]; n = len(R['R'])
 open(f'{D}/public/data.js', 'w', encoding='utf-8').write(f'// 출처: GenRank.com {R["W"][0]}~{WK} (AI 추천 기록), Steam (장르·그림·시간·상점 이름)\nexport const G={j(G)};\nexport const D={j(R)};\n// 한글·영어 이름, 공식 사이트: Wikidata(CC0)\nexport const N={j(N)};\n// 스팀 평가 수·메타크리틱: SteamSpy, Steam\nexport const F={j(json.load(open(f'{D}/facts.json', encoding='utf-8')))};\n')
 H = f'{D}/public/index.html'; h = open(H, encoding='utf-8').read()
-for pat, new, cnt in ((r'게임 \d+개', f'게임 {n}개', 2), (r'<b id="left">\d+</b>', f'<b id="left">{n}</b>', 1), (r'GenRank\.com \(20[^)]*\)', f'GenRank.com ({WK})', 1)):
+for pat, new, cnt in ((r'<b id="left">\d+</b>', f'<b id="left">{n}</b>', 1), (r'GenRank\.com \(20[^)]*\)', f'GenRank.com ({WK})', 1)):
     h, k = re.subn(pat, new, h); assert k == cnt, (pat, k)
 open(H, 'w', encoding='utf-8').write(h)
