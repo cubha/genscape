@@ -1,2 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://hanpan-maze.vercel.app/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://hanpan-maze.vercel.app/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/console-exclusives-must-play-titles-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/console-games-all-time-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/console-games-newcomers-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/games-considered-must-play-classics-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-best-general/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-console-best-general-2/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-console-best-general/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-indie-best-general/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-mobile-best-general-2/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-mobile-best-general-3/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-mobile-best-general-4/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-mobile-best-general-5/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-mobile-best-general/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-pc-best-general-2/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-pc-best-general-3/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-pc-best-general-4/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-pc-best-general-5/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/gaming-vr-best-general/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/indie-games-casual-players-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/indie-games-ever-made-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/indie-games-innovative-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/mobile-games-play-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/mobile-games-popular-worldwide-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/pc-games-all-time-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/pc-games-newcomers-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/vr-games-available-ko/</loc></url>
+<url><loc>https://hanpan-maze.vercel.app/q/vr-games-beginners-ko/</loc></url>
+</urlset>

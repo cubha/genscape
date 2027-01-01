@@ -48,6 +48,20 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   await p.click('#again'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), total); assert.equal(await p.textContent('#leftlab'), '남은 출구');
   await p.close();
 }
+// 질문 페이지: 목록에서 질문을 고르고 들어가면 그 질문의 미로가 열리고, 결과 제목이 그 질문이다. 다시 하면 같은 질문에서 시작한다
+for (const [w, h] of [[1280, 800], [390, 640]]) {
+  const p = await b.newPage({ viewport: { width: w, height: h } }), bad = []; p.on('pageerror', e => errs.push(String(e))); p.on('response', r => r.status() >= 400 && bad.push(r.url()));
+  await p.goto(base + 'q/'); const links = await p.locator('#list .opt').evaluateAll(a => a.map(x => [x.getAttribute('href'), x.textContent, x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1]));
+  assert.ok(links.length > 20 && links.every(l => /^\/q\/[a-z0-9-]+\/$/.test(l[0]) && l[2]), '질문 목록'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight > innerHeight), '목록은 세로로만 넘긴다');
+  for (const [href, q] of links) { // 모든 질문 페이지: 제목·주소·입구가 한 화면에
+    await p.goto(new URL(href, base).href + '?fast'); assert.equal(await p.textContent('#title h1'), `“${q}”`); assert.ok((await p.title()).startsWith(q)); assert.ok((await p.getAttribute('link[rel=canonical]', 'href')).endsWith(href));
+    assert.ok(await p.evaluate(() => { const t = document.getElementById('title'), r = document.getElementById('go').getBoundingClientRect(); return t.scrollHeight <= t.clientHeight + 1 && [...t.children].every(c => { const x = c.getBoundingClientRect(); return x.top >= 0 && x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth; }) && r.height >= 44; }), `${w} ${q}: 제목 화면 넘침`);
+  }
+  const [href, q] = links.find(l => /친구랑/.test(l[1])); await p.goto(new URL(href, base).href + '?fast'); await p.click('#go'); let first;
+  for (let i = 0; i < 40; i++) { await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }); if (await p.isVisible('#exit')) break; first ??= await p.textContent('#left'); await p.locator('.opt').first().click(); await p.waitForTimeout(120); }
+  await p.waitForTimeout(600); assert.ok((await p.locator('.slide header h2').allInnerTexts()).every(t => t === `“${q}”`), '결과 제목은 들어온 질문'); assert.ok((await p.locator('.slide .rare').first().innerText()).length > 10, '사실 한 줄');
+  await p.click('#again'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), first, '다시 해도 같은 질문'); assert.deepEqual(bad, []); console.log('질문 페이지', w, links.length, q, first); await p.close();
+}
 const p = await b.newPage(); // 없는 주소: 정적 서버에 따라 404 처리는 다르므로 파일만 확인
 assert.equal((await p.goto(base + 'robots.txt')).status(), 200); assert.equal((await p.goto(base + 'og.png')).status(), 200);
 assert.match(await (await p.goto(base + '404.html')).text(), /미로 입구로 가기/);

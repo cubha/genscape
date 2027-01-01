@@ -1,5 +1,5 @@
-# steam.json + genrank.json(tools/records.py) → public/data.js, index.html의 남은 출구 첫 값·주차
-import json, os, re, sys
+# steam.json + genrank.json(tools/records.py) → public/data.js, index.html의 남은 출구 첫 값·주차, 질문 페이지(tools/pages.mjs)
+import json, os, re, subprocess, sys
 D = os.path.dirname(os.path.abspath(__file__))
 G = json.load(open(f'{D}/steam.json', encoding='utf-8'))
 # 태그가 비었거나 임시 규칙이 틀린 것만 손으로 바로잡음 (칸 번호: 3=그림, 5=성격)
@@ -10,7 +10,7 @@ for g in G:
 R = json.load(open(f'{D}/genrank.json', encoding='utf-8'))
 # 스팀 기록이 없는 게임의 [장르, 그림, 길이, 분위기]: GenRank 게임 설명을 읽고 하나씩 정리한 표. null·빈 글자 = 모름, [] = 해당 없음(분위기라면 현실 배경). 새 게임은 여기에 더한다
 X = json.load(open(f'{D}/tags.json', encoding='utf-8')); R['X'] = {r[0]: X[r[0]] for r in R['R'] if not r[2] and r[0] in X}
-print('tags.json에 없는 게임(모름으로 처리):', *[r[0] for r in R['R'] if not r[2] and r[0] not in X], sep='\n  ', file=sys.stderr)
+print('장르를 아직 모르는 게임:', *[r[0] for r in R['R'] if not r[2] and X[r[0]][0] is None], sep='\n  ', file=sys.stderr)
 # 이름·공식 사이트: 위키데이터 조회 결과(이름이 정확히 일치한 게임 항목만). 인자로 wd.jsonl을 주면 names.json을 새로 만든다.
 NP = f'{D}/names.json'
 if len(sys.argv) > 1:
@@ -29,3 +29,4 @@ H = f'{D}/public/index.html'; h = open(H, encoding='utf-8').read()
 for pat, new, cnt in ((r'<b id="left">\d+</b>', f'<b id="left">{n}</b>', 1), (r'GenRank\.com \(20[^)]*\)', f'GenRank.com ({WK})', 1)):
     h, k = re.subn(pat, new, h); assert k == cnt, (pat, k)
 open(H, 'w', encoding='utf-8').write(h)
+subprocess.run(['node', f'{D}/tools/pages.mjs'], check=True)

@@ -31,6 +31,8 @@
 
 AI 6곳은 Claude, GPT, Gemini, 구글 AI 개요, 네이버 AI 탭, 네이버 AI 브리핑입니다. 자료 기간은 2026년 12월 1~4주차이고, GenRank API v2로 받았습니다. 순서는 AI의 답에 나온 차례이며 품질이나 판매 순위가 아닙니다.
 
+질문마다 열리는 주소가 있습니다([질문 목록](https://hanpan-maze.vercel.app/q/)). 질문으로 들어오면 그 질문이 첫 번째 답이 되어, AI가 그 질문에 추천한 게임만 남은 채로 시작하고 이미 말한 것은 다시 묻지 않습니다. 결과 화면의 기록 위에는 "이 질문에서만 추천한 게임"처럼 GenRank의 여러 질문을 견주어야 보이는 사실을 한 줄로 적습니다.
+
 ## 실행
 
 빌드 도구 없이 정적 파일로 돌아갑니다.
@@ -52,8 +54,10 @@ bash verify.sh
 ```bash
 python3 tools/fetch.py 2026-12-27      # 그 주가 시작한 일요일. 최근 4주 답을 data/에 받는다
 python3 tools/records.py 2026-12-27    # 추천 기록 정리 → genrank.json
-python3 build.py                       # → public/data.js
+python3 build.py                       # → public/data.js, 질문 페이지 public/q/
 ```
+
+이 과정을 시험·배포까지 묶은 것이 `tools/weekly.sh`이고, 매주 새 자료가 나오면 예약 작업이 돌립니다. 분류하지 않은 새 게임은 빼 두고 이름을 알려 줍니다. 시험이 하나라도 실패하면 배포하지 않습니다.
 
 ## 구조
 
@@ -63,6 +67,7 @@ python3 build.py                       # → public/data.js
 | `public/scene.js` | 3D 복도와 장면, 고른 뒤의 움직임 |
 | `public/main.js` | 화면과 결과창 |
 | `public/data.js` | 게임에 쓰는 자료(`build.py`가 만듦) |
+| `public/q/` | 질문마다 열리는 페이지(`tools/pages.mjs`가 만듦) |
 | `test/` | 단위 시험과 브라우저 시험 |
 
 ## 출처

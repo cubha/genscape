@@ -8,6 +8,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const quick = new URLSearchParams(location.search).has('fast') ? 12 : matchMedia('(prefers-reduced-motion:reduce)').matches ? 4 : 1; // 시험·움직임 줄이기
 const sleep = ms => new Promise(r => setTimeout(r, ms / quick));
 const F = makeFlow(G, D, N, Math.random, FA), scene = createScene($('cv'), quick);
+const DOOR = D.SL.indexOf(document.body.dataset.q), door = DOOR < 0 ? undefined : DOOR; // 질문 페이지(/q/…)로 들어왔으면 그 질문
 let s, turns, busy = false, skipType = null;
 
 scene.idle(0);
@@ -15,9 +16,9 @@ scene.idle(0);
 $('go').onclick = start;
 
 function start() {
-  s = F.start(); turns = [];
+  s = F.start(door); turns = [];
   $('title').hidden = true; $('exit').hidden = true; $('exit').replaceChildren(); $('game').classList.remove('done'); $('game').classList.add('play'); $('leftlab').textContent = '남은 출구';
-  $('talk').hidden = false; $('bar').hidden = false; $('left').textContent = F.total;
+  $('talk').hidden = false; $('bar').hidden = false; $('left').textContent = s.left.length;
   scene.stop(); scene.S.flash = 1; scene.S.lift = matchMedia('(max-width:640px)').matches ? .3 : .26; drawBar(); turn(); // 아래를 대사가 덮는 만큼 장면을 올려 잡는다
 }
 
@@ -122,6 +123,7 @@ function showExit(r) {
     if (x.link) row.append(out('btn go', x.link.text, x.link.href)); row.append(again);
     // 오른쪽 판: AI가 추천한 기록
     const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI가 추천한 기록'), out('', 'GenRank에서 이 질문 보기', x.ask.href));
+    if (x.fact) add(ai, el('p', 'rare', x.fact));
     const ul = add(ai, el('ul'));
     for (const c of x.recs) { const li = add(ul, el('li')), who = add(li, el('p', 'who')); who.append(el('small', '', c.when), josa(c.ai, '이', '가') + ' ', el('b', '', c.rank === 1 ? '첫 번째' : `${c.rank}번째`), '로 추천'); if (c.t) add(li, el('p', 'say', `“${c.t}”`)); }
     if (x.none.length) add(ai, el('p', 'none', `${josa(x.none.join(', '), '은', '는')} ${weeks.replace(/^\d+년 /, '')} 답에서 이 게임을 추천하지 않았습니다.`));

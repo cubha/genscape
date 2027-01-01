@@ -324,7 +324,7 @@ test('사실 한 줄: 모든 게임에 붙고, 그 게임의 기록과 맞는다
     else { const m = t.match(/^“(.+)”라는 질문에는 AI (\d)곳(이| 모두)/); assert.ok(m, `${g[0]}: ${t}`); kinds.add('다른 질문'); const o = D.QS.indexOf(m[1]); assert.ok(others.includes(o), t); assert.equal(g[1][o], +m[2]); assert.equal(g[1][o], Math.max(...others.map(x => g[1][x]))); }
   }
   assert.equal(kinds.size, 4, [...kinds].join());
-  const r = F.result(F.start(0)); assert.ok([r, ...r.others].every(x => x.fact));
+  const r = F.result(F.start(0)); assert.ok([r, ...r.others].every(x => x.fact || D.Z.includes(x.key)));
 });
 
 test('질문으로 들어온 미로: 그 질문에 AI가 추천한 게임만 남고, 질문이 이미 말한 항목은 묻지 않으며, 결과 제목은 그 질문이다', () => {

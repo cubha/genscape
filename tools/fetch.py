@@ -12,7 +12,7 @@ for s in slugs:
         if os.path.exists(p): continue
         r = urllib.request.Request(f'https://www.genrank.com/api/v2/questions/{s}/results?language=ko&week={w}', headers={'Authorization': 'Bearer ' + KEY, 'User-Agent': 'maze-game/1.0'})
         try:
-            b = urllib.request.urlopen(r, timeout=40).read(); assert json.loads(b)['week_start'] == w; open(p, 'wb').write(b)
-        except (urllib.error.URLError, AssertionError, TimeoutError) as e: bad += 1; print('못 받음', s, w, e)
+            b = urllib.request.urlopen(r, timeout=40).read(); d = json.loads(b); assert d['week_start'] == w and len(d['responses']) == 6 and all(x['status'] == 'ok' for x in d['responses']), '덜 찬 주'; open(p, 'wb').write(b)
+        except (urllib.error.URLError, AssertionError, TimeoutError, ValueError, KeyError) as e: bad += 1; print('못 받음', s, w, e)
         time.sleep(2.6)  # 분당 30건 한도
 sys.exit(1 if bad else 0)

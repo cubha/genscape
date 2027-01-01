@@ -90,6 +90,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title .orn::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;rotate:45deg;background:var(--gold)}
 #title p{margin:0;max-width:30em;text-shadow:0 2px 6px #000;animation:rise .9s .2s both}
 #title .tag{text-wrap:balance;font:700 20px var(--serif);color:#ffe9b0;text-shadow:0 1px 3px #000,0 0 12px #000}
+#title h1.q{font-size:clamp(28px,4.6vw,54px);line-height:1.3;max-width:18em;text-wrap:balance}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;font-size:14px}.links a{display:inline-block;padding:8px 0;color:var(--gold);text-underline-offset:4px}
 #title .src{font-size:12px;color:var(--dim);letter-spacing:.06em;animation-delay:.5s}
 #go{margin-top:14px;padding:14px 54px;font:700 21px var(--serif);letter-spacing:.2em;color:var(--ink);background:linear-gradient(90deg,transparent,#e2c27533,transparent);border:solid;border-width:1px 0;border-image:linear-gradient(90deg,transparent,var(--gold),transparent) 1;text-shadow:0 2px 8px #000;animation:rise .9s .35s both,call 2s 1.4s infinite;transition:letter-spacing .2s,color .2s}
 #go:hover,#go:focus-visible{outline:0;letter-spacing:.3em;color:#fff3c8;background:linear-gradient(90deg,transparent,#e2c27566,transparent)}
@@ -128,6 +130,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #exit .who{font:700 17px/1.45 var(--serif)}#exit .who b{color:var(--au)}
 #exit .say{font:400 15px/1.55 var(--serif);color:#ddd3bf;overflow-wrap:anywhere}
 #exit .none{padding-top:10px;border-top:1px solid var(--br2);font-size:13px;color:var(--t2)}
+#exit .rare{padding:10px 0;border-bottom:1px solid var(--br2);font:700 16px/1.5 var(--serif);color:var(--au)}
 /* 고른 길 */
 #exit .need{display:grid;gap:10px}
 #exit .need h4{display:flex;align-items:center;gap:12px;font-size:17px;color:var(--br1)}#exit .need h4::after{content:"";flex:1;height:1px;background:var(--br2)}
@@ -139,7 +142,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #exit .nav{--c:8px;width:48px;height:40px;padding:0 0 4px;font:700 22px/1 var(--sans);color:var(--t1);cursor:pointer}#exit .nav:disabled{opacity:.35;cursor:default}
 #exit .src{font-size:12px;color:var(--t2);padding-top:12px;border-top:1px solid #ffffff1f}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* 질문 목록(/q/) */
+#list{height:auto;min-height:100%;background:linear-gradient(#06040480,#060404d9),url(hall.jpg) center/cover fixed #0a0706}#list main{max-width:1000px;margin:auto;padding:56px 24px 40px;display:grid;gap:22px}
+#list h1{margin:0;text-align:center;font:700 clamp(30px,5vw,48px)/1.3 var(--serif);color:#fff3c8;text-shadow:0 3px 8px #000}#list main>p{margin:0;text-align:center;text-shadow:0 1px 4px #000}
+#list h2{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:700 18px var(--serif);color:#cba660}#list h2::after{content:"";flex:1;height:1px;background:#6b5230}
+#list ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}#list .opt{height:100%;min-height:52px;padding:8px 20px;text-decoration:none}#list .src{font-size:12px;color:var(--dim)}
 @media (max-width:640px){
+  #list main{padding:32px 14px 28px}#list ul{grid-template-columns:minmax(0,1fr)}
   #bar{padding:12px 14px 40px}
   #left{font-size:34px}.lab{margin-top:4px}
   #map{width:104px;height:66px}.leg{display:none}
@@ -163,7 +172,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="view">
     <canvas id="cv" aria-hidden="true"></canvas>
     <header id="bar" hidden>
-      <div class="stat"><span id="hud">갈림길 1</span><span class="lab" id="leftlab">남은 출구</span><b id="left">452</b><span id="prog" aria-live="polite"></span></div>
+      <div class="stat"><span id="hud">갈림길 1</span><span class="lab" id="leftlab">남은 출구</span><b id="left">453</b><span id="prog" aria-live="polite"></span></div>
       <div class="log">
         <canvas id="map" width="300" height="192" role="img" aria-label="걸어온 길 지도"></canvas>
         <span class="leg" aria-hidden="true"><i></i>입구<i class="dot"></i>지금</span>
@@ -179,6 +188,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <p class="tag">AI가 추천하는 게임 중 나에게 맞는 게임을 찾는 미로</p>
       <p>갈림길마다 하고 싶은 행동을 고르세요.<br>내 취향에 맞는 게임이 있는 출구로 나옵니다.</p>
       <button id="go">미로에 들어간다</button>
+      <p class="links"><a href="/q/">AI에게 물은 질문을 골라 들어가기</a></p>
       <p class="src">출처: GenRank.com (2026년 12월 4주차)<br>모델: Quaternius · KayKit · kooow(OpenGameArt), CC0</p>
     </section>
     <section id="exit" hidden aria-live="polite"></section>

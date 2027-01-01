@@ -184,7 +184,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   function nextQ(s) {
     const { left, asked, more, last } = s, V = s.votes || {};
     const ok = q => askable(s, q);
-    if (!s.log.length) return 'bag';
+    if (!s.log.length && ok('bag')) return 'bag';
     if (more === false) return null;
     const pend = Object.keys(V).filter(ok), wait = pend.filter(q => q !== last); // 한 번 물은 항목: 다른 항목을 하나 사이에 두고 다른 장면으로 다시 묻는다
     if (wait.length) return wait[0];
@@ -205,7 +205,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   const alien = s => { const w = s.dec.find(d => d.q === 'bag' && d.kind !== 'free')?.w; if (!w) return () => false; const mine = w.flatMap(kin); return i => !mine.some(k => devs(k).includes(i)) && [0, 1, 2, 3, 4].some(k => devs(k).includes(i)); };
   // 이 게임의 제목 질문: 고른 길에 묶인 질문(없으면 전부) 중 가장 많은 AI가, 같으면 순서가 더 앞인 질문
   const onPath = (g, s) => { const no = alien(s); return [...new Set(s.mine.flat())].filter(i => i in g[1] && !no(i)).sort(byAI(g)); };
-  const askOf = (g, s) => { const no = alien(s), a = Object.keys(g[1]).map(Number).sort(byAI(g)); return onPath(g, s)[0] ?? a.find(i => !no(i)) ?? a[0]; };
+  const askOf = (g, s) => { if (s.door != null) return s.door; const no = alien(s), a = Object.keys(g[1]).map(Number).sort(byAI(g)); return onPath(g, s)[0] ?? a.find(i => !no(i)) ?? a[0]; };
   // 출구 순서: 정한 취향에 맞는지 모르는 칸이 적은 게임부터, 그다음 그 질문의 AI 추천(몇 곳, 몇 번째)으로 세운다
   const colsOf = s => s.dec.filter(d => d.kind !== 'free').map(d => Q[d.q].opts[d.w[0]].col).filter(Boolean); // 정한 취향들이 읽은 칸
   const sorted = s => { const cols = colsOf(s); return s.left.map(g => { const i = askOf(g, s); return [g, onPath(g, s).length > 0, g[1][i], top1(g, i), cols.filter(c => blank(g, c)).length]; }).sort((a, b) => a[4] - b[4] || b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || !!b[0][2] - !!a[0][2]).map(x => x[0]); };
@@ -213,14 +213,26 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   const live = (s, q) => { const v = nth(s, q), a = ALT[q]?.[v - 1]; return (q === 'sign' ? [0, 1] : liveAt(s, q, v)).map(i => ({ i, label: a ? a[1][i] : Q[q].opts[i].label, pic: a ? undefined : Q[q].pics?.[i], for: q === 'sign' ? [i] : vmap(q, v)[i] })); }; // i: 그 장면의 선택지 번호, for: 그 답이 손을 들어 주는 Q의 선택지들
   // 대사는 지금 남은 길 수를 말한다(길동무)
   const say = (s, q) => { const t = alt(s, q)?.[0] || Q[q].say; const l = live(s, q); return typeof t === 'function' ? t(l.length, l.map(o => o.i)) : t; }; // 대사는 지금 남은 길만 말한다
+  // 이 게임의 기록에서 다른 데서는 보기 어려운 사실 한 줄. i = 지금 보여 주는 질문. D.Z(일부 질문에서 뺀 게임)에는 '뿐'이라고 말하지 않는다
+  const fact = (g, i) => {
+    const ais = new Set(Object.values(D.P[g[0]]).flat().map(x => x[0])), sure = !D.Z?.includes(g[0]), name = k => D.A[k];
+    if (sure && ais.size === 1) return `이 미로에 쓰인 질문을 통틀어 최근 ${D.W.length}주 동안 이 게임을 추천한 AI는 ${name([...ais][0])}뿐입니다.`;
+    if (sure && ais.size === D.A.length - 1) return `${josa(D.A.find((_, k) => !ais.has(k)), '은', '는')} 최근 ${D.W.length}주 동안 이 미로에 쓰인 어떤 질문에도 이 게임을 한 번도 추천하지 않았습니다.`;
+    const o = Object.keys(g[1]).map(Number).filter(x => x !== i).sort(byAI(g))[0];
+    if (o != null) return `“${QS[o]}”라는 질문에는 AI ${D.A.length === g[1][o] ? `${g[1][o]}곳 모두` : `${g[1][o]}곳이`} 이 게임을 추천했습니다.`;
+    return sure ? `AI들은 최근 ${D.W.length}주 동안 이 미로에 쓰인 질문 가운데 이 질문에서만 이 게임을 추천했습니다.` : '';
+  };
   const shown = x => label(x[0], SM[x[2]]?.[1], N[x[0]]);
   return {
-    Q, ALT, QS, total: R.length, say,
+    Q, ALT, QS, total: R.length, say, fact,
     // 지금 살피는 항목: 한 번 답했지만 아직 정해지지 않은 것(점 n개 중 of개가 차면 정해진다)
     prog: s => Object.keys(s.votes).filter(q => askable(s, q)).map(q => ({ q, name: Q[q].name, n: s.votes[q].length, of: s.votes[q].length < 2 ? 2 : 3 })),
     scene: (s, q) => alt(s, q)?.[2] || q, // 이 판에서 세울 장면(소품) 이름
-    start: () => { const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-      return { left: R, asked: [], log: [], mine: [], votes: {}, dec: [], v: rnd ? { sign: Math.floor(rnd() * 3) } : {}, ord: rnd ? Object.fromEntries(Object.keys(Q).map(q => [q, mix([0, ...ALT[q].map((_, k) => k + 1)])])) : {} }; },
+    // door: 질문 페이지로 들어왔을 때 그 질문의 번호. 질문이 첫 번째 답이라 그 질문에 추천된 게임만 남고, 질문이 이미 말한 항목은 정해진 채로 시작한다
+    start: door => { const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const said = door == null ? [] : Object.entries(Q).map(([q, { name, opts }]) => { const w = opts.flatMap((o, k) => o.idx?.includes(door) ? [k] : []), tags = w.map(k => opts[k].reads);
+        return { q, name, kind: 'has', tags, w, picks: [`“${QS[door]}”라는 질문으로 들어왔다`], against: [], n: 1, of: 1, t: tags.join(' · '), split: false, soft: false, src: 'ai' }; }).filter(d => d.w.length);
+      return { door, left: door == null ? R : R.filter(g => door in g[1]), asked: said.map(d => d.q), log: [], mine: door == null ? [] : [[door]], votes: {}, dec: said, v: rnd ? { sign: Math.floor(rnd() * 3) } : {}, ord: rnd ? Object.fromEntries(Object.keys(Q).map(q => [q, mix([0, ...ALT[q].map((_, k) => k + 1)])])) : {} }; },
     next: nextQ,
     // 지금 고를 수 있는 길(남은 게임이 하나라도 있는 길)
     live,
@@ -252,9 +264,9 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       // 출구 하나: GenRank가 AI에게 물은 질문, 그 질문에 이 게임을 추천한 AI들의 기록, 스팀 평가
       const card = a => {
         const i = askOf(a, s), f = FA[a[2]], rs = D.P[a[0]][i];
-        return { name: shown(a), link: link(a[2], N[a[0]], pc), appid: SM[a[2]] ? a[2] : 0,
+        return { key: a[0], name: shown(a), link: link(a[2], N[a[0]], pc), appid: SM[a[2]] ? a[2] : 0,
           ask: { q: QS[i], n: rs.length, of: D.A.length, on: onPath(a, s).length > 0, href: `https://www.genrank.com/ko-kr/q/${D.SL[i]}` },
-          recs: rs.map(([k, w, rank, t]) => ({ ai: D.A[k], when: D.W[w], rank, t: t && !ban.some(re => re.test(t)) ? t : '' })), none: D.A.filter((_, k) => !rs.some(x => x[0] === k)),
+          fact: fact(a, i), recs: rs.map(([k, w, rank, t]) => ({ ai: D.A[k], when: D.W[w], rank, t: t && !ban.some(re => re.test(t)) ? t : '' })), none: D.A.filter((_, k) => !rs.some(x => x[0] === k)),
           facts: f && (f[0] != null || f[2] != null) ? { pos: f[0], cnt: f[1], mc: f[2] } : null };
       };
       return { ...card(m[0]), others: m.slice(1).map(card),
