@@ -35,6 +35,8 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   const cell = (g, col) => (SM[g[2]] || XM[g[0]])?.[col], blank = (g, col) => cell(g, col) == null || cell(g, col) === '';
   const st = (label, reads, col, f) => { const hit = g => !blank(g, col) && f(SM[g[2]] || XM[g[0]]); return { label, reads, st: true, col, hit, f: g => blank(g, col) || hit(g) }; };
   const any = (left, o) => left.some(o.hit || o.f); // 이 길에 맞는 것이 확인된 게임이 하나라도 있는가
+  const PHONE_FREE = [945360, 1794680]; // 어몽어스·뱀파이어 서바이버즈: 모바일은 무료, 스팀은 유료(2027-01-01 확인)
+  const free = o => ({ ...o, hit: g => o.f(g) && !PHONE_FREE.includes(g[2]) }); // 어디서나 무료인 게임이 남아 있을 때만 이 길을 내놓는다
   const Q = {
     bag: { name: '기기', say: '미로에는 하나만 들고 들어갈 수 있습니다.', opts: [
       need('책상 위 컴퓨터를 챙긴다', 'PC 게임', /PC/),
@@ -56,8 +58,8 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       need('지도에 없는 작은 가게로 간다', '인디 게임', /인디/),
       { label: '무엇이든 좋다', reads: '가리지 않음', f: () => true }] },
     toll: { name: '값', say: '문지기가 통행료를 내라고 합니다.', opts: [
-      need('돈 안 드는 길로 돌아간다', '무료 게임', /무과금|무료/),
-      rest('내고 지나간다', '무료 게임 제외')] },
+      free(need('돈 안 드는 길로 돌아간다', '무과금으로 할 만한 게임', /무과금|무료/)),
+      rest('내고 지나간다', '무과금으로 할 만한 게임 제외')] },
     body: { name: '몸 쓰기', say: '길이 끊기고 흔들리는 줄다리 하나만 걸려 있습니다.', opts: [
       need('줄을 붙잡고 온몸으로 버티며 건넌다', '운동되는 게임', /운동/),
       rest('힘 안 드는 길로 돌아간다', '운동되는 게임 제외')] },
@@ -229,7 +231,9 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       if (q === 'sign') return { ...s, last: q, more: !Q[q].opts[i].exit, log: [...s.log, e] };
       const vs = [...(s.votes[q] || []), { v, i, for: vmap(q, v)[i], label: lab }], votes = { ...s.votes, [q]: vs }, [W, max] = tally(vs, s, q);
       if (!(max >= 2 && W.length === 1) && vs.length < 3 && cands({ ...s, votes }, q).length) return { ...s, votes, last: q, log: [...s.log, e] };
-      const os = W.map(k => Q[q].opts[k]), pass = W.length ? s.left.filter(g => os.some(x => x.f(g))) : s.left;
+      // 돈 안 드는 길로 정했으면, 기기가 휴대폰이나 '아무거나'로 정해진 때만 모바일만 무료인 게임을 남긴다
+      const won = k => k === q ? W : s.dec.find(d => d.q === k)?.w || [], buy = won('toll').join() === '0' && !won('bag').some(k => k === 3 || k === 5);
+      const os = W.map(k => Q[q].opts[k]), pass = (W.length ? s.left.filter(g => os.some(x => x.f(g))) : s.left).filter(g => !(buy && PHONE_FREE.includes(g[2])));
       // 정한 취향 가운데 두 칸 넘게 모르는 게임은, 전부 확인된 게임이 남아 있을 때만 뺀다(모르는 게임만 끝까지 남는 것을 막는다)
       const cols = [...colsOf(s), ...(os[0]?.col ? [os[0].col] : [])], gaps = g => cols.filter(c => blank(g, c)).length, left = pass.some(g => !gaps(g)) ? pass.filter(g => gaps(g) < 2) : pass;
       const free = os.find(x => !x.idx && !x.rest && !x.st) || (os.length !== 1 && left.length === s.left.length && { reads: '가리지 않음' });

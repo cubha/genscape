@@ -300,3 +300,14 @@ test('풀이: 세 번 다 다른 것을 하나씩 고르면 뺀 것이 아니라
   const u = { ...F.start(), ord: { bag: [0] }, votes: { bag: [{ v: 1, i: 3, for: [3], label: 'm' }, { v: 2, i: 4, for: [4], label: 'v' }] } }, x = pick(u, 'bag', '책상 위 컴퓨터를 챙긴다').dec[0]; // PC·모바일·VR 하나씩
   assert.equal(x.kind, 'any'); assert.deepEqual(x.tags, ['PC 게임', '모바일 게임', 'VR 게임']); assert.equal(x.soft, false);
 });
+
+test('돈 안 드는 길: 스타듀 밸리(어디서나 유료)는 나오지 않고, 모바일만 무료인 게임은 휴대폰을 뺀 기기를 고르면 나오지 않는다', () => {
+  const toll = D.QS.findIndex(q => /무과금/.test(q)), paid = ['Stardew Valley', '어몽어스', 'Vampire Survivors']; let pc = 0, phone = 0;
+  assert.ok(!(toll in D.P['Stardew Valley']));
+  for (let k = 0; k < 2000; k++) {
+    const [, e] = roam(k), t = e.dec.find(d => d.q === 'toll'), b = e.dec.find(d => d.q === 'bag'); if (!t || t.w.join() !== '0' || !b) continue;
+    const bad = e.left.filter(g => paid.includes(g[0])).map(g => g[0]);
+    if (b.kind !== 'free' && !b.w.includes(3)) { pc++; assert.deepEqual(bad, [], `판 ${k}`); } else if (bad.length) phone++;
+  }
+  assert.ok(pc > 20 && phone > 0, `${pc} ${phone}`);
+});

@@ -81,7 +81,8 @@ Hades 2=Hades II
 플레이스테이션 VR 월드=PlayStation VR Worlds
 이가 걸스=Fall Guys'''.split('\n'))
 # 질문과 맞지 않는 추천: 그 답이 스스로 "VR 지원 여부를 확인할 수 없다"고 적은 것
-DROP = {('할로우 나이트: 실크송', 'gaming-vr-best-general'), ('할로우 나이트: 실크송', 'vr-games-available-ko')}
+DROP = {('할로우 나이트: 실크송', 'gaming-vr-best-general'), ('할로우 나이트: 실크송', 'vr-games-available-ko'),
+        ('Stardew Valley', 'gaming-mobile-best-general')}  # 모바일도 사야 하는 게임
 for a, b in SAME.items(): assert (a not in AID or b in AID) and (not WD.get(a) or WD.get(b)), f'{a} → {b}: 합치면 스팀 번호나 공식 사이트를 잃는다'
 names, SL, QS, rec, eslug = {}, [], [], collections.defaultdict(dict), {}
 for f in sorted(glob.glob(f'{QD}/*__{weeks[-1]}.json')):
