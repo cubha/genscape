@@ -142,7 +142,7 @@ function showExit(r) {
   }
   if (r.loose.length) { const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과에 쓰이지 않은 답')); const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', t))); }
   const src = add(card, el('p', 'src'));
-  src.append('여러 주에 추천한 AI는 가장 앞 순서로 추천한 주를 적었습니다. 순서는 AI 답에 나온 차례이며 품질이나 판매 순위가 아닙니다. 따옴표 안은 그 주 AI 답변에서 옮긴 말입니다. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그림·분위기 분류와 표지는 Steam, 평가 수와 메타크리틱 점수는 SteamSpy와 Steam, 한글·영어 이름과 공식 사이트는 Wikidata와 Steam에서 가져왔습니다. 글꼴은 고운바탕(SIL OFL 1.1), 3D는 three.js(MIT)를 썼습니다.`);
+  src.append('여러 주에 추천한 AI는 가장 앞 순서로 추천한 주를 적었습니다. 순서는 AI 답에 나온 차례이며 품질이나 판매 순위가 아닙니다. 따옴표 안은 그 주 AI 답변에서 옮긴 말입니다. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그림·분위기 분류는 Steam과 GenRank의 게임 설명을 바탕으로 정리했습니다. 표지는 Steam, 평가 수와 메타크리틱 점수는 SteamSpy와 Steam, 한글·영어 이름과 공식 사이트는 Wikidata와 Steam에서 가져왔습니다. 글꼴은 고운바탕(SIL OFL 1.1), 3D는 three.js(MIT)를 썼습니다.`);
   [...card.children].forEach((e, i) => e.style.animationDelay = 300 + i * 120 + 'ms');
   $('exit').replaceChildren(card); $('exit').hidden = false; $('exit').scrollTop = 0;
 }

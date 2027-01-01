@@ -1,4 +1,4 @@
-// 흐름: GenRank가 AI에게 물은 질문(니즈)이 갈림길의 뼈대, 스팀 기록이 붙은 게임만 취향으로 한 번 더 가른다.
+// 흐름: GenRank가 AI에게 물은 질문(니즈)이 갈림길의 뼈대, 그 안에서 취향(장르·그림·분위기·길이)으로 한 번 더 가른다.
 // G: [appid, 이름, 장르[], 그림, 누구와[], 성격, 꼽은 AI 수, 중앙 시간, 질문, 풍[]]
 // D.R: [이름, {질문 번호: 꼽은 AI 수}, appid 또는 0], D.QS: 질문 원문
 // D.P: {이름: {질문 번호: [[AI 번호, 주 번호, 몇 번째, 한 말|null]]}}(앞 순서부터), D.A: AI 이름, D.W: 주차, D.SL: 질문 주소, FA: {appid: [스팀 평가 긍정 %, 평가 수, 메타크리틱]}
@@ -29,8 +29,12 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   const qi = re => { const a = QS.map((q, i) => re.test(q) ? i : -1).filter(i => i >= 0); if (!a.length) throw Error('질문 없음 ' + re); return a; };
   const need = (label, reads, re) => { const idx = qi(re); return { label, reads, idx, f: g => idx.some(i => i in g[1]) }; };
   const rest = (label, reads) => ({ label, reads, rest: true });
-  // 취향 갈림길은 스팀 기록을 읽는다. 기록이 없는 게임은 이 갈림길에서 빠진다.
-  const st = (label, reads, f) => ({ label, reads, st: true, f: g => !!SM[g[2]] && f(SM[g[2]]) });
+  // 취향 갈림길은 스팀 기록을, 없으면 게임 설명으로 정리한 표(D.X)를 읽는다. col = 읽는 칸.
+  // 그 칸을 모르는 게임은 어느 쪽을 골라도 빼지 않고 남기되(f), 출구에서는 맞는 것이 확인된 게임(hit) 뒤에 세운다.
+  const XM = Object.fromEntries(Object.entries(D.X || {}).map(([n, [genre, art, len, mood]]) => [n, { 2: genre, 3: art, 5: len, 9: mood }]));
+  const cell = (g, col) => (SM[g[2]] || XM[g[0]])?.[col], blank = (g, col) => cell(g, col) == null || cell(g, col) === '';
+  const st = (label, reads, col, f) => { const hit = g => !blank(g, col) && f(SM[g[2]] || XM[g[0]]); return { label, reads, st: true, col, hit, f: g => blank(g, col) || hit(g) }; };
+  const any = (left, o) => left.some(o.hit || o.f); // 이 길에 맞는 것이 확인된 게임이 하나라도 있는가
   const Q = {
     bag: { name: '기기', say: '미로에는 하나만 들고 들어갈 수 있습니다.', opts: [
       need('책상 위 컴퓨터를 챙긴다', 'PC 게임', /PC/),
@@ -58,35 +62,35 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       need('줄을 붙잡고 온몸으로 버티며 건넌다', '운동되는 게임', /운동/),
       rest('힘 안 드는 길로 돌아간다', '운동되는 게임 제외')] },
     art: { name: '그림', say: n => `길동무 ${['', '', '둘', '셋'][n]}이 기다리고 있습니다. 누구와 가시겠습니까?`, pics: ['pixel', 'flat', 'solid'], opts: [
-      st('네모난 점으로 찍은 길동무', '도트 그래픽', g => g[3] === '도트'),
-      st('종이처럼 납작한 길동무', '2D 그래픽', g => g[3] === '2D'),
-      st('공처럼 둥근 길동무', '3D 그래픽', g => g[3] === '3D')] },
+      st('네모난 점으로 찍은 길동무', '도트 그래픽', 3, g => g[3] === '도트'),
+      st('종이처럼 납작한 길동무', '2D 그래픽', 3, g => g[3] === '2D'),
+      st('공처럼 둥근 길동무', '3D 그래픽', 3, g => g[3] === '3D')] },
     mood: { name: '분위기', say: '안으로 들어서자 하늘이 열립니다. 어느 하늘 아래로 가시겠습니까?', opts: [
-      st('솜사탕 같은 구름과 무지개 아래로 간다', '밝고 아기자기한 분위기', g => g[9].includes('밝음')),
-      st('핏빛 달과 까마귀 떼 아래로 간다', '어둡고 무거운 분위기', g => g[9].includes('어둠')),
-      st('빌딩 사이를 나는 차와 네온 간판 아래로 간다', 'SF 배경', g => g[9].includes('미래')),
-      st('떠 있는 성과 날아가는 용 아래로 간다', '판타지 배경', g => g[9].includes('마법')),
-      st('늘 보던 그냥 하늘 아래로 간다', '현실 배경', g => !g[9].length)] },
+      st('솜사탕 같은 구름과 무지개 아래로 간다', '밝고 아기자기한 분위기', 9, g => g[9].includes('밝음')),
+      st('핏빛 달과 까마귀 떼 아래로 간다', '어둡고 무거운 분위기', 9, g => g[9].includes('어둠')),
+      st('빌딩 사이를 나는 차와 네온 간판 아래로 간다', 'SF 배경', 9, g => g[9].includes('미래')),
+      st('떠 있는 성과 날아가는 용 아래로 간다', '판타지 배경', 9, g => g[9].includes('마법')),
+      st('늘 보던 그냥 하늘 아래로 간다', '현실 배경', 9, g => !g[9].length)] },
     fight: { name: '싸움', say: '앞에 적이 나타났습니다. 무엇을 집어 드시겠습니까?', opts: [
-      st('총을 집어 든다', '슈팅', has('슈팅')),
-      st('칼을 뽑아 든다', '액션·RPG', g => !has('슈팅')(g) && has('액션', 'RPG')(g)),
-      { ...st('아무것도 들지 않는다. 돌아갈 길을 찾는다', '전투 없는 게임', not(has('슈팅', '액션', 'RPG'))), no: /전투|싸움|처치|사격/ }] },
+      st('총을 집어 든다', '슈팅', 2, has('슈팅')),
+      st('칼을 뽑아 든다', '액션·RPG', 2, g => !has('슈팅')(g) && has('액션', 'RPG')(g)),
+      { ...st('아무것도 들지 않는다. 돌아갈 길을 찾는다', '전투 없는 게임', 2, not(has('슈팅', '액션', 'RPG'))), no: /전투|싸움|처치|사격/ }] },
     dark: { name: '무서움', say: '불이 꺼졌습니다. 안쪽에서 무언가 긁는 소리가 납니다.', opts: [
-      st('소리 나는 쪽으로 간다', '공포', has('공포')),
-      { ...st('불 켜진 길로 돌아 나온다', '공포 제외', not(has('공포'))), no: /공포|호러|무서/ }] },
+      st('소리 나는 쪽으로 간다', '공포', 2, has('공포')),
+      { ...st('불 켜진 길로 돌아 나온다', '공포 제외', 2, not(has('공포'))), no: /공포|호러|무서/ }] },
     camp: { name: '눌러앉기', say: '빈 터가 나왔습니다. 물이 흐르고 나무가 있습니다.', opts: [
-      st('집을 짓고 눌러앉는다', '생존·제작·경영', has('생존·제작', '시뮬·경영')),
-      st('물만 마시고 계속 간다', '생존·제작·경영 제외', not(has('생존·제작', '시뮬·경영')))] },
+      st('집을 짓고 눌러앉는다', '생존·제작·경영', 2, has('생존·제작', '시뮬·경영')),
+      st('물만 마시고 계속 간다', '생존·제작·경영 제외', 2, not(has('생존·제작', '시뮬·경영')))] },
     riddle: { name: '머리 쓰기', say: '문에 자물쇠 대신 수수께끼가 적혀 있습니다.', opts: [
-      st('앉아서 끝까지 풀어 본다', '퍼즐·전략', has('퍼즐', '전략')),
-      st('수수께끼는 됐다. 옆 샛길로 돌아간다', '퍼즐·전략 제외', not(has('퍼즐', '전략')))] },
+      st('앉아서 끝까지 풀어 본다', '퍼즐·전략', 2, has('퍼즐', '전략')),
+      st('수수께끼는 됐다. 옆 샛길로 돌아간다', '퍼즐·전략 제외', 2, not(has('퍼즐', '전략')))] },
     fall: { name: '다시 시작', say: '함정을 밟았습니다. 가진 것을 다 잃고 입구에서 눈을 뜹니다.', opts: [
-      st('좋다. 이번엔 다른 길로 간다', '로그라이크', has('로그라이크')),
-      st('잃은 것이 아깝다. 아까 그 자리로 돌아가고 싶다', '로그라이크 제외', not(has('로그라이크')))] },
+      st('좋다. 이번엔 다른 길로 간다', '로그라이크', 2, has('로그라이크')),
+      st('잃은 것이 아깝다. 아까 그 자리로 돌아가고 싶다', '로그라이크 제외', 2, not(has('로그라이크')))] },
     play: { name: '길이', say: '쉼터 탁자에 누군가 두고 간 물건이 있습니다. 무엇을 집어 드시겠습니까?', opts: [
-      st('주사위를 집어 한 판 굴리고 간다', '한 판씩 하는 게임', g => g[5] === '판'),
-      st('두꺼운 책을 집어 마지막 장까지 읽는다', '엔딩이 있는 게임', g => g[5] === '편'),
-      st('씨앗을 집어 심어 두고 날마다 들여다본다', '끝없이 오래 하는 게임', g => g[5] === '해')] },
+      st('주사위를 집어 한 판 굴리고 간다', '한 판씩 하는 게임', 5, g => g[5] === '판'),
+      st('두꺼운 책을 집어 마지막 장까지 읽는다', '엔딩이 있는 게임', 5, g => g[5] === '편'),
+      st('씨앗을 집어 심어 두고 날마다 들여다본다', '끝없이 오래 하는 게임', 5, g => g[5] === '해')] },
     // 취향을 묻는 길이 아니다: 여기서 나갈지, 갈림길을 더 지나며 출구를 더 좁힐지
     sign: { say: '멀리 출구 표지가 보입니다.', opts: [
       { label: '출구로 나간다', reads: '여기서 나감', exit: true, f: () => true },
@@ -159,8 +163,8 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   };
   // 한 항목은 서로 다른 장면으로 두 번, 답이 한쪽으로 모이지 않으면 세 번 묻는다. 벌 번호: 0 = Q의 글, k = ALT[k-1]
   const vmap = (q, v) => (v && ALT[q][v - 1][3]) || Q[q].opts.map((_, i) => [i]); // 그 벌의 선택지마다 손을 들어 주는 Q의 선택지들
-  const liveAt = (s, q, v) => vmap(q, v).map((_, i) => i).filter(i => vmap(q, v)[i].some(k => s.left.some(Q[q].opts[k].f)));
-  const tally = (vs, s, q) => { const c = {}; for (const v of vs) for (const k of v.for) if (s.left.some(Q[q].opts[k].f)) c[k] = (c[k] || 0) + 1; // 이미 길이 끊긴 쪽은 세지 않는다
+  const liveAt = (s, q, v) => vmap(q, v).map((_, i) => i).filter(i => vmap(q, v)[i].some(k => any(s.left, Q[q].opts[k])));
+  const tally = (vs, s, q) => { const c = {}; for (const v of vs) for (const k of v.for) if (any(s.left, Q[q].opts[k])) c[k] = (c[k] || 0) + 1; // 이미 길이 끊긴 쪽은 세지 않는다
     const max = Math.max(0, ...Object.values(c)); return [Object.keys(c).filter(k => c[k] === max).map(Number), max]; }; // [가장 많이 손 든 선택지들, 그 수]
   // 아직 안 쓴 벌 가운데 지금 물을 수 있는 것. 앞서 기운 쪽을 바로 되묻는 벌이 먼저, 하나 고르기를 잇달아 묻는 것은 맨 뒤
   const cands = (s, q) => { const vs = s.votes?.[q] || [], [W] = tally(vs, s, q), lead = W.length === 1 ? W[0] : -1, m = v => v && ALT[q][v - 1][3], pp = vs.length && !m(vs.at(-1).v);
@@ -171,8 +175,8 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   for (const s of Object.values(Q)) for (const o of s.opts) if (o.rest) { const all = s.opts.flatMap(x => x.idx || []); o.f = g => !all.some(i => i in g[1]); }
 
   const NEED = ['who', 'first', 'want', 'toll', 'body'], TASTE = ['art', 'mood', 'fight', 'play'], TAG = ['dark', 'camp', 'riddle', 'fall'];
-  const sizes = (q, left) => Q[q].opts.map(o => left.filter(o.f).length).filter(Boolean);
-  // 순서: 짐(기기) → 니즈(셋까지)와 취향 → 그 밖. 출구가 다섯 이하로 줄거나 갈림길을 일곱 지나면 출구 표지가 한 번 나온다.
+  const sizes = (q, left) => Q[q].opts.filter(o => any(left, o)).map(o => left.filter(o.f).length);
+  // 순서: 짐(기기) → 니즈(셋까지)와 취향 → 그 밖. 출구가 다섯 이하로 줄거나 항목 다섯이 정해지면 출구 표지가 한 번 나온다.
   // more: 출구 표지에서 고른 것(없음 = 아직 안 나옴, false = 나간다, true = 더 돌아다닌다 → 가를 길이 남아 있는 동안 계속)
   const askable = (s, q) => !s.asked.includes(q) && sizes(q, s.left).length > 1 && sizes(q, s.left).some(n => n < s.left.length) && cands(s, q).length > 0; // 실제로 갈리는 길이 있어야 묻는다
   function nextQ(s) {
@@ -200,8 +204,9 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   // 이 게임의 제목 질문: 고른 길에 묶인 질문(없으면 전부) 중 가장 많은 AI가, 같으면 순서가 더 앞인 질문
   const onPath = (g, s) => { const no = alien(s); return [...new Set(s.mine.flat())].filter(i => i in g[1] && !no(i)).sort(byAI(g)); };
   const askOf = (g, s) => { const no = alien(s), a = Object.keys(g[1]).map(Number).sort(byAI(g)); return onPath(g, s)[0] ?? a.find(i => !no(i)) ?? a[0]; };
-  // 출구 순서: 니즈로 거른 게임을 그 질문의 AI 추천(몇 곳, 몇 번째)으로 세운다
-  const sorted = s => s.left.map(g => { const i = askOf(g, s); return [g, onPath(g, s).length > 0, g[1][i], top1(g, i)]; }).sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || !!b[0][2] - !!a[0][2]).map(x => x[0]);
+  // 출구 순서: 정한 취향에 맞는지 모르는 칸이 적은 게임부터, 그다음 그 질문의 AI 추천(몇 곳, 몇 번째)으로 세운다
+  const colsOf = s => s.dec.filter(d => d.kind !== 'free').map(d => Q[d.q].opts[d.w[0]].col).filter(Boolean); // 정한 취향들이 읽은 칸
+  const sorted = s => { const cols = colsOf(s); return s.left.map(g => { const i = askOf(g, s); return [g, onPath(g, s).length > 0, g[1][i], top1(g, i), cols.filter(c => blank(g, c)).length]; }).sort((a, b) => a[4] - b[4] || b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || !!b[0][2] - !!a[0][2]).map(x => x[0]); };
 
   const live = (s, q) => { const v = nth(s, q), a = ALT[q]?.[v - 1]; return (q === 'sign' ? [0, 1] : liveAt(s, q, v)).map(i => ({ i, label: a ? a[1][i] : Q[q].opts[i].label, pic: a ? undefined : Q[q].pics?.[i], for: q === 'sign' ? [i] : vmap(q, v)[i] })); }; // i: 그 장면의 선택지 번호, for: 그 답이 손을 들어 주는 Q의 선택지들
   // 대사는 지금 남은 길 수를 말한다(길동무)
@@ -224,7 +229,9 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       if (q === 'sign') return { ...s, last: q, more: !Q[q].opts[i].exit, log: [...s.log, e] };
       const vs = [...(s.votes[q] || []), { v, i, for: vmap(q, v)[i], label: lab }], votes = { ...s.votes, [q]: vs }, [W, max] = tally(vs, s, q);
       if (!(max >= 2 && W.length === 1) && vs.length < 3 && cands({ ...s, votes }, q).length) return { ...s, votes, last: q, log: [...s.log, e] };
-      const os = W.map(k => Q[q].opts[k]), left = W.length ? s.left.filter(g => os.some(x => x.f(g))) : s.left;
+      const os = W.map(k => Q[q].opts[k]), pass = W.length ? s.left.filter(g => os.some(x => x.f(g))) : s.left;
+      // 정한 취향 가운데 두 칸 넘게 모르는 게임은, 전부 확인된 게임이 남아 있을 때만 뺀다(모르는 게임만 끝까지 남는 것을 막는다)
+      const cols = [...colsOf(s), ...(os[0]?.col ? [os[0].col] : [])], gaps = g => cols.filter(c => blank(g, c)).length, left = pass.some(g => !gaps(g)) ? pass.filter(g => gaps(g) < 2) : pass;
       const free = os.find(x => !x.idx && !x.rest && !x.st) || (os.length !== 1 && left.length === s.left.length && { reads: '가리지 않음' });
       const real = Q[q].opts.map((_, k) => k).filter(k => { const o = Q[q].opts[k]; return o.idx || o.rest || o.st; }), out = real.filter(k => !W.includes(k)), one = os.length === 1, no = one && (!!os[0].rest || /제외$/.test(os[0].reads));
       const kind = free ? 'free' : one ? (no ? 'not' : 'has') : out.length && vs.every(x => x.for.length > 1) ? 'not' : 'any'; // 답이 전부 "이것만 아니면" 꼴일 때만 뺀 것으로 읽는다. 하나씩 다르게 고른 것은 어느 쪽이든

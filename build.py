@@ -3,11 +3,14 @@ import json, os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 G = json.load(open(f'{D}/steam.json', encoding='utf-8'))
 # 태그가 비었거나 임시 규칙이 틀린 것만 손으로 바로잡음 (칸 번호: 3=그림, 5=성격)
-FIX = {1086940: {3: '3D'}, 646570: {3: '2D'}, 1145360: {3: '2D'}, 1426210: {3: '3D'}, 632470: {3: '2D'}, 1245620: {5: '편'}}
+FIX = {1086940: {3: '3D'}, 646570: {3: '2D'}, 1145360: {3: '2D'}, 1426210: {3: '3D'}, 2651280: {2: ['액션']}, 1817070: {2: ['액션']}, 2001120: {2: ['액션']}, 892970: {2: ['생존·제작', '액션']}, 105600: {2: ['생존·제작', '액션']}, 632470: {3: '2D'}, 1245620: {5: '편'}}
 for g in G:
     for k, v in FIX.get(g[0], {}).items(): g[k] = v
     del g[10:]  # 칸 10은 쓰지 않는다
 R = json.load(open(f'{D}/genrank.json', encoding='utf-8'))
+# 스팀 기록이 없는 게임의 [장르, 그림, 길이, 분위기]: GenRank 게임 설명을 읽고 하나씩 정리한 표. null·빈 글자 = 모름, [] = 해당 없음(분위기라면 현실 배경). 새 게임은 여기에 더한다
+X = json.load(open(f'{D}/tags.json', encoding='utf-8')); R['X'] = {r[0]: X[r[0]] for r in R['R'] if not r[2] and r[0] in X}
+print('tags.json에 없는 게임(모름으로 처리):', *[r[0] for r in R['R'] if not r[2] and r[0] not in X], sep='\n  ', file=sys.stderr)
 # 이름·공식 사이트: 위키데이터 조회 결과(이름이 정확히 일치한 게임 항목만). 인자로 wd.jsonl을 주면 names.json을 새로 만든다.
 NP = f'{D}/names.json'
 if len(sys.argv) > 1:

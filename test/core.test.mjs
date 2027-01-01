@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { G, D, F as FA } from '../public/data.js';
+import { G, D, N, F as FA } from '../public/data.js';
 import { makeFlow, turnOf, mapPoints, label, link, josa, span } from '../public/core.js';
 
 const F = makeFlow(G, D, {}, undefined, FA);
@@ -94,6 +94,28 @@ test('출구 순서: 고른 길의 질문에서 더 많은 AI가 추천한 게�
 test('자료: 질문은 모두 같은 네 주, AI는 여섯 곳, 추천 수는 여섯을 넘지 않는다', () => {
   assert.equal(D.A.length, 6); assert.equal(D.W.length, 4); assert.equal(D.QS.length, D.SL.length); assert.equal(new Set(D.R.map(g => g[0])).size, D.R.length);
   for (const g of D.R) for (const [q, n] of Object.entries(g[1])) { assert.ok(n >= 1 && n <= 6); assert.equal(D.P[g[0]][q].length, n); }
+});
+
+test('스팀 기록이 없는 게임: 정리한 표의 값은 정해진 낱말뿐이고, 열에 아홉은 장르를 안다', () => {
+  const GENRE = ['RPG', '액션', '슈팅', '퍼즐', '공포', '시뮬·경영', '생존·제작', '전략', '로그라이크', '레이싱·스포츠', 'MMO'], off = D.R.filter(g => !g[2]);
+  for (const [n, [genre, art, len, mood]] of Object.entries(D.X)) { assert.ok(off.some(g => g[0] === n), n); assert.ok(!genre || genre.every(x => GENRE.includes(x)), n); assert.ok(['', '도트', '2D', '3D'].includes(art), n); assert.ok(['', '판', '편', '해'].includes(len), n); assert.ok(!mood || mood.every(x => ['밝음', '어둠', '미래', '마법'].includes(x)), n); }
+  assert.ok(off.filter(g => D.X[g[0]]?.[0]).length >= off.length * .9);
+});
+
+test('취향을 골라도 모른다는 이유로 빠지지 않는다: 한 칸 모르는 게임은 남고, 맞는 것이 확인된 게임 뒤에 선다', () => {
+  const g = (n, x) => [[n, { 13: 1 }, 0, n], [n, x]], all = [g('모름', null), g('도트', [[], '도트', '', null]), g('입체', [[], '3D', '', null])];
+  const E = { ...D, R: all.map(x => x[0]), P: Object.fromEntries(all.map(x => [x[0][0], { 13: [[0, 0, x[0][0] === '모름' ? 1 : 5, null]] }])), X: Object.fromEntries(all.map(x => x[1]).filter(x => x[1])) }, K = makeFlow([], E, {}), o = K.Q.art.opts;
+  assert.deepEqual(E.R.filter(o[0].f).map(x => x[0]), ['모름', '도트']); assert.deepEqual(E.R.filter(o[0].hit).map(x => x[0]), ['도트']);
+  let s = K.start(); for (let n = 0; n < 2; n++) s = K.choose(s, 'art', K.live(s, 'art').filter(x => x.for.includes(0)).sort((a, b) => a.for.length - b.for.length)[0].i);
+  assert.deepEqual(s.left.map(x => x[0]), ['모름', '도트']); assert.equal(K.result(s).name, '도트'); // 순서는 '모름'이 앞(1번째 추천)이지만 확인된 게임이 먼저
+  for (let k = 0; k < 600; k++) { const [R, e] = roam(k); if (e.dec.some(d => d.src === 'st')) { const r = R.result(e); assert.equal([r, ...r.others].length, e.left.length); } }
+});
+
+test('스팀에 없는 게임도 1등으로 나온다', () => { let off = 0; for (let k = 0; k < 400; k++) { const [R, e] = roam(k); if (!R.result(e).appid) off++; } assert.ok(off > 80, String(off)); });
+
+test('같은 게임이 두 이름으로 들어 있지 않다', () => {
+  const key = n => n.toLowerCase().replace(/[^0-9a-z가-힣]/g, ''), seen = new Map();
+  for (const g of D.R) { const k = key(label(g[0], G.find(x => x[0] === g[2])?.[1], N[g[0]])); assert.ok(!seen.has(k), `${g[0]} = ${seen.get(k)}`); seen.set(k, g[0]); }
 });
 
 test('말 붙이기: 조사와 주차 범위', () => {

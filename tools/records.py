@@ -57,12 +57,38 @@ def line(lines, name, p, ents):  # 그 답에서 이 게임을 두고 한 말 �
 META = re.compile(r'(?:장르|플랫폼|가격|개발사?|출시일?|기종|지원)\s*[:：]')
 # 답에 나왔지만 비디오 게임이 아닌 것(GenRank 분류: 기기·플랫폼·개발자·구독·영화·보드게임). 새 주를 받으면 새로 들어온 이름을 여기서 확인한다
 SKIP = set('''플레이스테이션2|게임보이|슈퍼 패미컴|PS1|PS4|GBA|닌텐도 64|플레이스테이션 5|메타 퀘스트3|Quest 3S|PS VR2|Meta Quest series|PS VR|Meta Quest 2|Nintendo Switch|Xbox|Xbox 360|Wii|Steam|퀘스트|Edmund McMillen|Tyler Glaiel|Xbox Game Pass|PlayStation (콘솔 시리즈)|닌텐도 DS|탱글 버블검|PadConsole|프로젝트 문|원격 플레이 투게더|The Matrix|꼬치의 달인|햄버거 타이쿤|그랩 더 마이크|스플렌더|다빈치 코드|흑백 해로|벽바둑'''.split('|'))
+# 이름만 다른 같은 게임(지금 이름=남길 이름). 스팀 번호나 names.json 정보가 있는 쪽을 남긴다. AI 추천이 둘로 나뉘지 않게 하나로 모은다. 새 주를 받으면 새로 갈라진 이름을 여기서 확인한다
+SAME = dict(l.split('=') for l in '''갓 오브 워 (2018)=갓 오브 워
+고스트 오브 쓰시마=Ghost of Tsushima
+고스트 오브 쓰시마: 디렉터스 컷=Ghost of Tsushima
+젤다의 전설 시리즈=젤다의 전설
+Minecraft(마인크래프트)=마인크래프트
+GTA6=Grand Theft Auto VI
+Disco Elysium: The Final Cut=Disco Elysium
+007 퍼스트 라이트=007 First Light
+빅 워크=Big Walk
+Nioh 3=인왕 3
+Cairn=케언
+프라그마타=프래그마타
+클레르 옵스퀠: 33 원정대=클레어 옵스큐어: 익스페디션 33
+Silksong=할로우 나이트: 실크송
+Apex Legends=에이펙스 레전드
+Hades 2=Hades II
+포켓몬 카드 게임 포켓=Pokémon TCG Pocket
+가십하버: 합성 & 스토리 게임=Gossip Harbor
+팔월드=팰월드
+위쳐 3: 와일드 헌트 리마스터=The Witcher 3: Wild Hunt
+플레이스테이션 VR 월드=PlayStation VR Worlds
+이가 걸스=Fall Guys'''.split('\n'))
+# 질문과 맞지 않는 추천: 그 답이 스스로 "VR 지원 여부를 확인할 수 없다"고 적은 것
+DROP = {('할로우 나이트: 실크송', 'gaming-vr-best-general'), ('할로우 나이트: 실크송', 'vr-games-available-ko')}
+for a, b in SAME.items(): assert (a not in AID or b in AID) and (not WD.get(a) or WD.get(b)), f'{a} → {b}: 합치면 스팀 번호나 공식 사이트를 잃는다'
 names, SL, QS, rec, eslug = {}, [], [], collections.defaultdict(dict), {}
 for f in sorted(glob.glob(f'{QD}/*__{weeks[-1]}.json')):
     d = json.load(open(f, encoding='utf-8')); q = len(QS); QS.append(d['question']['text']); SL.append(d['question']['slug'])
     for r in d['responses']:
         for e in r.get('entities') or []:
-            if e['role'] == 'answer' and e['name'] not in SKIP: names.setdefault(e['name'], 0); eslug[e['name']] = e['slug']
+            if e['role'] == 'answer' and e['name'] not in SKIP: n = SAME.get(e['name'], e['name']); names.setdefault(n, 0); eslug[n] = e['slug'] if n == e['name'] else eslug.get(n, e['slug'])
 for q, s in enumerate(SL):
     for k, w in enumerate(weeks):
         d = json.load(open(f'{QD}/{s}__{w}.json', encoding='utf-8')); assert d['week_start'] == w, (s, w)
@@ -71,9 +97,9 @@ for q, s in enumerate(SL):
             lines = [clean(l) for l in (r.get('response_text') or '').split('\n')]; lines = [l for l in lines if l and not re.fullmatch(r'[-|: ]+', l)]
             es = [e for e in r.get('entities') or [] if e['role'] == 'answer']; ents = [(e['name'], p) for e in es if (p := pat(e['name']))]; ps = dict(ents)
             for e in es:
-                n = e['name']
-                if n not in names or not e.get('rank'): continue
-                t = line(lines, n, ps[n], ents) if n in ps else None; a = mn[r['model_id']]
+                own = e['name']; n = SAME.get(own, own)
+                if n not in names or not e.get('rank') or (n, s) in DROP: continue
+                t = line(lines, own, ps[own], ents) if own in ps else None; a = mn[r['model_id']]
                 new = [a, k, e['rank'], t]; old = rec[n].setdefault(q, {}).get(a)
                 # AI마다 하나: 가장 앞 순서로 추천한 주. 순서가 같으면 한 말이 있는 주, 그다음 최근 주
                 if not old or (new[2], not new[3], -k) < (old[2], not old[3], -old[1]): rec[n][q][a] = new

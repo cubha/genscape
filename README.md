@@ -25,7 +25,7 @@
 | 쓴 것 | 쓰인 곳 |
 |---|---|
 | 게임 질문 27개 | 갈림길에서 읽은 취향을 "친구랑 같이 하기 좋은 PC 게임 추천해 줘" 같은 질문에 잇습니다 |
-| AI 6곳이 답한 게임 474개 | 미로의 출구가 됩니다 |
+| AI 6곳이 답한 게임 452개 | 미로의 출구가 됩니다 |
 | 그 질문에 추천한 AI 수와 순서 | 취향에 맞는 게임이 여럿일 때 출구의 순서를 정합니다 |
 | 최근 4주의 답 | "2026년 12월 3주차, Claude가 3번째로 추천"처럼 언제 어느 AI가 몇 번째로 추천했는지와, 답에서 뽑은 한 문장을 보여 줍니다 |
 
@@ -76,7 +76,7 @@ python3 build.py                       # → public/data.js
 | 3D 라이브러리 | [three.js](https://threejs.org) r188 | MIT |
 | 글꼴 | 고운바탕 | SIL OFL 1.1 |
 | 한글·영어 이름, 공식 사이트 | [Wikidata](https://www.wikidata.org) | CC0 |
-| 장르·평가 | Steam, SteamSpy | 각 서비스 |
+| 장르·평가 | Steam, SteamSpy. 스팀에 없는 게임의 장르는 GenRank의 게임 설명과 AI 답을 읽고 직접 정리(`tags.json`) | 각 서비스 |
 | 게임 표지 | Steam | 저작권은 각 게임사에 있습니다 |
 
 이용 조건 원문은 `public/m`, `public/f`, `public/v`의 `LICENSE`·`OFL` 파일에 있습니다.
