@@ -324,26 +324,44 @@ test('사실 한 줄: 모든 게임에 붙고, 그 게임의 기록과 맞는다
     else { const m = t.match(/^“(.+)”라는 질문에는 AI (\d)곳(이| 모두)/); assert.ok(m, `${g[0]}: ${t}`); kinds.add('다른 질문'); const o = D.QS.indexOf(m[1]); assert.ok(others.includes(o), t); assert.equal(g[1][o], +m[2]); assert.equal(g[1][o], Math.max(...others.map(x => g[1][x]))); }
   }
   assert.equal(kinds.size, 4, [...kinds].join());
-  const r = F.result(F.start(0)); assert.ok([r, ...r.others].every(x => x.fact || D.Z.includes(x.key)));
+  const r = F.result(F.start()); assert.ok([r, ...r.others].every(x => x.fact || D.Z.includes(x.key)));
 });
 
-test('질문으로 들어온 미로: 그 질문에 AI가 추천한 게임만 남고, 질문이 이미 말한 항목은 묻지 않으며, 결과 제목은 그 질문이다', () => {
-  for (let door = 0; door < D.QS.length; door++) {
-    const s0 = F.start(door); assert.deepEqual(s0.left.map(g => g[0]), D.R.filter(g => door in g[1]).map(g => g[0]));
-    const said = Object.keys(F.Q).filter(q => F.Q[q].opts.some(o => o.idx?.includes(door)));
-    assert.deepEqual(s0.dec.map(d => d.q).sort(), said.sort());
-    for (let k = 0; k < 40; k++) {
-      const r = lcg(k + door * 100), R = makeFlow(G, D, {}, r, FA); let s = R.start(door), n = 0;
-      for (let q; (q = R.next(s)); n++) { assert.ok(n < 40); assert.ok(!said.includes(q), `${D.QS[door]}: ${q}`); const l = R.live(s, q); assert.ok(l.length > 1 || q === 'sign'); s = R.choose(s, q, l[Math.floor(r() * l.length)].i); }
-      assert.ok(s.left.length > 0); const e = R.result(s); assert.equal(e.ask.q, D.QS[door]); assert.ok([e, ...e.others].every(x => x.ask.q === D.QS[door] && x.ask.on));
-      assert.ok(said.every(q => e.reads.some(d => d.q === q && d.kind === 'has' && d.picks[0].includes(D.QS[door]))));
-    }
+// 명세 변경 2027-01-02: 질문 페이지 대신, 들어가기 전에 "어디서"와 "어떤 게임"을 차례로 고른다(여러 개, 안 골라도 됨)
+const sub = n => [...Array(2 ** n).keys()].map(m => [...Array(n).keys()].filter(i => m >> i & 1)); // 고를 수 있는 모든 묶음
+test('들어가기 전에 고르기: 아무것도 고르지 않으면 원래 미로 그대로다', () => {
+  assert.deepEqual(F.start([], []), F.start()); assert.equal(F.start().left.length, D.R.length); assert.equal(F.next(F.start()), 'bag');
+});
+
+test('들어가기 전에 고르기: 고른 것 중 하나에라도 맞는 게임만 남고, 보여 주는 종류는 무엇을 골라도 미로가 된다', () => {
+  for (const where of sub(F.where.length)) {
+    const on = (idx, g) => idx.some(i => i in g[1]), inW = g => !where.length || where.some(k => on(F.where[k].idx, g)), show = F.what(where);
+    assert.ok(show.length >= 2, where.join());
+    for (const k of show) { const l = F.start(where, [k.i]).left; assert.ok(l.length > 5, `${where} ${k.label}`); assert.ok(l.every(g => inW(g) && on(k.idx, g))); }
+    const two = show.slice(0, 2).map(x => x.i), ids = a => new Set(a.map(g => g[0]));
+    assert.deepEqual(ids(F.start(where, two).left), ids([...F.start(where, [two[0]]).left, ...F.start(where, [two[1]]).left].sort((a, b) => D.R.indexOf(a) - D.R.indexOf(b))));
   }
 });
 
-test('질문으로 들어온 미로: "친구랑 같이 하기 좋은 PC 게임"은 기기와 함께를 이미 말했고, 정문은 그대로 기기부터 묻는다', () => {
-  const s = F.start(D.QS.indexOf('친구랑 같이 하기 좋은 PC 게임 추천해 줘')); assert.deepEqual(s.dec.map(d => d.t), ['PC 게임', '여럿이 하는 게임']); assert.notEqual(F.next(s), 'bag');
-  assert.equal(F.start().left.length, D.R.length); assert.equal(F.next(F.start(D.QS.indexOf('요즘 재밌는 게임 추천해 줘'))), 'bag');
+test('들어가기 전에 고르기: 고른 항목은 다시 묻지 않고 끝까지 가며, 결과의 고른 길 맨 앞에 남는다', () => {
+  let k = 1;
+  for (const where of sub(F.where.length)) for (let t = 0; t < (where.length < 2 ? 6 : 1); t++) for (const what of [[], ...F.what(where).map(x => [x.i]), F.what(where).slice(0, 3).map(x => x.i), F.what(where).map(x => x.i)]) {
+    const r = lcg(k++), R = makeFlow(G, D, {}, r, FA), s0 = R.start(where, what); let s = s0, n = 0;
+    for (let q; (q = R.next(s)); n++) { assert.ok(n < 40); assert.ok(!s0.asked.includes(q), q); const l = R.live(s, q); assert.ok(l.length > 1); s = R.choose(s, q, l[Math.floor(r() * l.length)].i); }
+    assert.ok(n >= 1, `${where} / ${what}: 갈림길 없이 끝남`); assert.ok(s.left.length > 0);
+    assert.equal(s0.asked.includes('bag'), where.length > 0); const e = R.result(s), pre = e.reads.slice(0, s0.dec.length).flatMap(d => d.tags);
+    assert.deepEqual(pre, [...where.map(i => R.where[i].reads), ...R.what(where).filter(x => what.includes(x.i)).map(x => x.reads)]);
+  }
+});
+
+test('들어가기 전에 고르기: PC와 여럿이를 고르면 결과 제목은 그 둘을 다 물은 질문이 먼저다', () => {
+  const s = F.start([0], [F.what([0]).find(x => /여럿/.test(x.label)).i]); assert.deepEqual(s.asked, ['bag', 'who']);
+  const r = F.result(s); assert.ok(['친구랑 같이 하기 좋은 PC 게임 추천해 줘', 'PC MMORPG 중에 지금 할 만한 거 추천해 줘'].includes(r.ask.q)); assert.ok(r.ask.on);
+});
+
+test('들어가기 전에 고르기: 휴대폰을 고르지 않았으면 모바일만 무료인 게임을 돈 안 드는 게임으로 내놓지 않는다', () => {
+  const toll = F.what([3]).find(x => /무과금/.test(x.label)).i, paid = l => l.filter(g => [945360, 1794680].includes(g[2])).length;
+  assert.equal(paid(F.start([0, 2], [toll]).left), 0); assert.equal(paid(F.start([], [toll]).left), 0); assert.ok(paid(F.start([3], [toll]).left) > 0);
 });
 
 test('자료: 분류표(steam-ids.json, tags.json)에 없는 이름은 나오지 않고, 돈 안 드는 질문의 스팀 게임은 모바일이 무료라고 확인한 것뿐이다', () => {

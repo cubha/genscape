@@ -11,7 +11,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   await p.goto(base + '?fast'); await p.waitForTimeout(300);
   assert.ok(await p.evaluate(() => document.getElementById('view').getBoundingClientRect().height > innerHeight * .9), '제목 화면에서 복도가 화면 전체에 깔리지 않음');
   if (out) await p.screenshot({ path: `${out}/${n}-0-title.png` });
-  const total = await p.textContent('#left'); await p.click('#go');
+  const total = await p.textContent('#left'); await p.click('#go'); await p.click('#next'); await p.click('#next'); // 아무것도 고르지 않으면 원래 미로
   let steps = 0;
   for (; ; steps++) {
     await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }).catch(async e => { console.log('멈춘 화면:', n, steps, JSON.stringify(await p.evaluate(() => ({ say: document.getElementById('say').textContent, talk: document.getElementById('talk').hidden, exit: document.getElementById('exit').hidden, opts: [...document.querySelectorAll('.opt')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height), getComputedStyle(b).visibility]), box: Math.round(document.getElementById('opts').getBoundingClientRect().height) })))); if (out) await p.screenshot({ path: `${out}/stuck-${n}-${steps}.png` }); throw e; });
@@ -45,22 +45,24 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '가로 넘침');
   assert.deepEqual(bad, [], '실패한 요청');
   if (out) await p.screenshot({ path: `${out}/${n}-exit.png` });
-  await p.click('#again'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), total); assert.equal(await p.textContent('#leftlab'), '남은 출구');
+  await p.click('#again'); await p.click('#next'); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), total); assert.equal(await p.textContent('#leftlab'), '남은 출구');
   await p.close();
 }
-// 질문 페이지: 목록에서 질문을 고르고 들어가면 그 질문의 미로가 열리고, 결과 제목이 그 질문이다. 다시 하면 같은 질문에서 시작한다
+// 들어가기 전에 고르기(명세 변경 2027-01-02, 질문 페이지 대신): 제목 → 어디서 → 어떤 게임 → 미로. 여러 개 고르고 되돌아가도 고른 것이 남는다
 for (const [w, h] of [[1280, 800], [390, 640]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } }), bad = []; p.on('pageerror', e => errs.push(String(e))); p.on('response', r => r.status() >= 400 && bad.push(r.url()));
-  await p.goto(base + 'q/'); const links = await p.locator('#list .opt').evaluateAll(a => a.map(x => [x.getAttribute('href'), x.textContent, x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1]));
-  assert.ok(links.length > 20 && links.every(l => /^\/q\/[a-z0-9-]+\/$/.test(l[0]) && l[2]), '질문 목록'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight > innerHeight), '목록은 세로로만 넘긴다');
-  for (const [href, q] of links) { // 모든 질문 페이지: 제목·주소·입구가 한 화면에
-    await p.goto(new URL(href, base).href + '?fast'); assert.equal(await p.textContent('#title h1'), `“${q}”`); assert.ok((await p.title()).startsWith(q)); assert.ok((await p.getAttribute('link[rel=canonical]', 'href')).endsWith(href));
-    assert.ok(await p.evaluate(() => { const t = document.getElementById('title'), r = document.getElementById('go').getBoundingClientRect(); return t.scrollHeight <= t.clientHeight + 1 && [...t.children].every(c => { const x = c.getBoundingClientRect(); return x.top >= 0 && x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth; }) && r.height >= 44; }), `${w} ${q}: 제목 화면 넘침`);
-  }
-  const [href, q] = links.find(l => /친구랑/.test(l[1])); await p.goto(new URL(href, base).href + '?fast'); await p.click('#go'); let first;
-  for (let i = 0; i < 40; i++) { await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }); if (await p.isVisible('#exit')) break; first ??= await p.textContent('#left'); await p.locator('.opt').first().click(); await p.waitForTimeout(120); }
-  await p.waitForTimeout(600); assert.ok((await p.locator('.slide header h2').allInnerTexts()).every(t => t === `“${q}”`), '결과 제목은 들어온 질문'); assert.ok((await p.locator('.slide .rare').first().innerText()).length > 10, '사실 한 줄');
-  await p.click('#again'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), first, '다시 해도 같은 질문'); assert.deepEqual(bad, []); console.log('질문 페이지', w, links.length, q, first); await p.close();
+  const box = t => p.getByRole('checkbox', { name: t, exact: true }), on = async () => p.locator('#picks .on').allInnerTexts();
+  const fits = async m => { await p.waitForTimeout(400); assert.ok(await p.evaluate(() => { const a = document.getElementById('ask'); return a.scrollHeight <= a.clientHeight + 1 && [...a.querySelectorAll('button:not([hidden])')].every(x => { const r = x.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1; }); }), `${w} ${m}: 넘침`); if (out) await p.screenshot({ path: `${out}/ask-${w}-${m}.png` }); };
+  await p.goto(base + '?fast'); const total = +await p.textContent('#left'); assert.equal(await p.textContent('#title h1'), '젠스케이프'); await p.click('#go');
+  assert.equal(await p.textContent('#askq'), '어디서 할 게임을 찾으십니까?'); await p.click('#next'); await fits('all'); await p.click('#back'); // 안 고르면 모든 종류
+  await box('PC').click(); await box('콘솔').click(); await box('VR').click(); await box('VR').click(); assert.deepEqual(await on(), ['PC', '콘솔']); assert.ok(await p.locator('#picks .on').last().evaluate(e => { e.focus(); return getComputedStyle(e).getPropertyValue('--f1').trim() === '#f6d27c'; }), '고른 칸은 마우스가 올라가도 밝은 판'); await fits('where'); await p.click('#next');
+  assert.equal(await p.textContent('#askq'), '어떤 게임을 찾으십니까?'); await box('여럿이 하는 게임').click(); await box('스토리 좋은 게임').focus(); await p.keyboard.press('Space'); await fits('what');
+  await p.click('#back'); assert.deepEqual(await on(), ['PC', '콘솔']); await p.click('#next'); assert.deepEqual(await on(), ['여럿이 하는 게임', '스토리 좋은 게임']); await p.click('#next'); let first;
+  for (let i = 0; i < 40; i++) { await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }); if (await p.isVisible('#exit')) break; first ??= +await p.textContent('#left'); await p.locator('.opt').first().click(); await p.waitForTimeout(120); }
+  assert.ok(first > 5 && first < total, '고른 만큼 줄어든 채로 시작'); await p.waitForTimeout(600);
+  assert.deepEqual((await p.locator('#read li .tag').allInnerTexts()).slice(0, 2), ['PC · 콘솔 어느 쪽이든', '여럿이 하는 게임 · 스토리 좋은 게임 어느 쪽이든']); if (out) await p.screenshot({ path: `${out}/ask-${w}-exit.png`, fullPage: true });
+  await p.click('#again'); assert.deepEqual(await on(), ['PC', '콘솔'], '다시 할 때 고른 것이 남는다'); await box('PC').click(); await box('콘솔').click(); await box('VR').click(); await p.click('#next'); // 기기를 바꾸면 없는 종류는 빠진다
+  assert.deepEqual(await on(), []); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.ok(+await p.textContent('#left') < total); assert.deepEqual(bad, []); console.log('고르고 들어가기', w, first); await p.close();
 }
 const p = await b.newPage(); // 없는 주소: 정적 서버에 따라 404 처리는 다르므로 파일만 확인
 assert.equal((await p.goto(base + 'robots.txt')).status(), 200); assert.equal((await p.goto(base + 'og.png')).status(), 200);

@@ -8,16 +8,33 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const quick = new URLSearchParams(location.search).has('fast') ? 12 : matchMedia('(prefers-reduced-motion:reduce)').matches ? 4 : 1; // 시험·움직임 줄이기
 const sleep = ms => new Promise(r => setTimeout(r, ms / quick));
 const F = makeFlow(G, D, N, Math.random, FA), scene = createScene($('cv'), quick);
-const DOOR = D.SL.indexOf(document.body.dataset.q), door = DOOR < 0 ? undefined : DOOR; // 질문 페이지(/q/…)로 들어왔으면 그 질문
+const chosen = [[], []]; // 들어가기 전에 고른 것: 어디서, 어떤 게임
 let s, turns, busy = false, skipType = null;
 
 scene.idle(0);
 
-$('go').onclick = start;
+$('go').onclick = () => ask(0);
+
+// 들어가기 전에 두 가지를 차례로 고른다. 여러 개 골라도 되고, 안 고르면 거르지 않는다
+function ask(step) {
+  const list = step ? F.what(chosen[0]) : F.where.map((o, i) => ({ ...o, i }));
+  chosen[step] = chosen[step].filter(i => list.some(o => o.i === i)); // 기기를 바꿔 없어진 종류는 뺀다
+  $('title').hidden = true; $('exit').hidden = true; $('ask').hidden = false;
+  $('step').textContent = `${step + 1} / 2`; $('askq').textContent = step ? '어떤 게임을 찾으십니까?' : '어디서 할 게임을 찾으십니까?';
+  $('picks').replaceChildren(...list.map(o => {
+    const b = el('button', 'opt'), box = el('i'), mark = () => { const on = chosen[step].includes(o.i); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); box.dataset.n = on ? '✓' : ''; };
+    box.ariaHidden = 'true'; b.type = 'button'; b.setAttribute('role', 'checkbox'); b.append(box, el('span', '', o.label)); mark();
+    b.onclick = () => { chosen[step] = chosen[step].includes(o.i) ? chosen[step].filter(i => i !== o.i) : [...chosen[step], o.i].sort((x, y) => x - y); mark(); };
+    return b;
+  }));
+  $('back').hidden = !step; $('back').onclick = () => ask(0);
+  $('next').textContent = step ? '이대로 들어간다' : '다음'; $('next').onclick = step ? start : () => ask(1);
+  $('askq').focus();
+}
 
 function start() {
-  s = F.start(door); turns = [];
-  $('title').hidden = true; $('exit').hidden = true; $('exit').replaceChildren(); $('game').classList.remove('done'); $('game').classList.add('play'); $('leftlab').textContent = '남은 출구';
+  s = F.start(...chosen); turns = [];
+  $('ask').hidden = true; $('picks').replaceChildren(); $('exit').replaceChildren(); $('game').classList.remove('done'); $('game').classList.add('play'); $('leftlab').textContent = '남은 출구';
   $('talk').hidden = false; $('bar').hidden = false; $('left').textContent = s.left.length;
   scene.stop(); scene.S.flash = 1; scene.S.lift = matchMedia('(max-width:640px)').matches ? .3 : .26; drawBar(); turn(); // 아래를 대사가 덮는 만큼 장면을 올려 잡는다
 }
@@ -119,7 +136,7 @@ function showExit(r) {
     if (x.appid) { const img = add(hero, el('img')); img.src = `c/${x.appid}.jpg`; img.alt = ''; if (i) img.loading = 'lazy'; }
     const [, ko, en] = x.name.match(/^(.*[가-힣].*?) \(([A-Za-z0-9].*)\)$/) || [0, x.name], name = add(hero, el('h3', 'name', ko)); if (en) name.append(' ', el('small', '', en)); if (!i) name.id = 'top';
     if (x.facts) add(hero, el('p', 'fact', facts(x.facts)));
-    const row = add(hero, el('div', 'row')), again = el('button', 'btn', '입구에서 다시'); again.type = 'button'; again.onclick = start; if (!i) again.id = 'again';
+    const row = add(hero, el('div', 'row')), again = el('button', 'btn', '입구에서 다시'); again.type = 'button'; again.onclick = () => ask(0); if (!i) again.id = 'again';
     if (x.link) row.append(out('btn go', x.link.text, x.link.href)); row.append(again);
     // 오른쪽 판: AI가 추천한 기록
     const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI가 추천한 기록'), out('', 'GenRank에서 이 질문 보기', x.ask.href));
@@ -136,7 +153,7 @@ function showExit(r) {
   }
   card.append(deck);
   // 고른 길: 읽은 취향과 그렇게 읽힌 답. 반대로 고른 답은 흐리게 따로 둔다
-  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '당신이 고른 길')), add(need, el('ol'))), short = t => t.replace(/ (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
+  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '당신이 고른 길')), add(need, el('ol'))), short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
   for (const x of r.reads) {
     const li = add(list, el('li', x.kind === 'has' ? '' : 'soft'));
     add(li, el('b', 'tag', x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 어느 쪽이든` : x.kind === 'free' ? `${x.name} 가리지 않음` : x.kind === 'not' ? `${x.tags.join(' · ')} 빼고` : x.tags.join(' · ')));

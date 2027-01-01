@@ -1,5 +1,5 @@
-# steam.json + genrank.json(tools/records.py) → public/data.js, index.html의 남은 출구 첫 값·주차, 질문 페이지(tools/pages.mjs)
-import json, os, re, subprocess, sys
+# steam.json + genrank.json(tools/records.py) → public/data.js, index.html의 남은 출구 첫 값·주차
+import json, os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 G = json.load(open(f'{D}/steam.json', encoding='utf-8'))
 # 태그가 비었거나 임시 규칙이 틀린 것만 손으로 바로잡음 (칸 번호: 3=그림, 5=성격)
@@ -29,4 +29,3 @@ H = f'{D}/public/index.html'; h = open(H, encoding='utf-8').read()
 for pat, new, cnt in ((r'<b id="left">\d+</b>', f'<b id="left">{n}</b>', 1), (r'GenRank\.com \(20[^)]*\)', f'GenRank.com ({WK})', 1)):
     h, k = re.subn(pat, new, h); assert k == cnt, (pat, k)
 open(H, 'w', encoding='utf-8').write(h)
-subprocess.run(['node', f'{D}/tools/pages.mjs'], check=True)
