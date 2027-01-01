@@ -1,0 +1,84 @@
+# 젠스케이프
+
+**AI가 추천하는 게임 중 나에게 맞는 게임을 찾는 미로**
+
+[GenRank.com](https://www.genrank.com) 개발 공모전 참가작입니다.
+
+▶ **바로 하기: https://hanpan-maze.vercel.app** (설치·가입 없음, PC·휴대폰)
+
+![첫 화면](public/og.png)
+
+## 어떤 게임인가
+
+무슨 게임을 할지 모르겠을 때 들어가는 1인칭 3D 미로입니다. 갈림길마다 하고 싶은 행동을 고르면, 그 행동에서 취향을 읽어 맞는 게임이 놓인 출구로 나옵니다.
+
+![갈림길](readme/fork.jpg)
+
+- "어떤 장르를 좋아하세요?"라고 묻지 않습니다. 쉴 자리, 집어 들 물건, 함께 갈 사람을 고릅니다.
+- 한 번의 선택으로 정하지 않습니다. 같은 취향을 다른 장면에서 두세 번 살핀 뒤 정합니다.
+- 출구에서는 고른 행동이 어떤 취향으로 읽혔는지 모두 보여 줍니다.
+
+## GenRank를 어떻게 썼나
+
+갈림길과 결과의 바탕이 GenRank가 AI에게 물은 질문과 그 답입니다.
+
+| 쓴 것 | 쓰인 곳 |
+|---|---|
+| 게임 질문 27개 | 갈림길에서 읽은 취향을 "친구랑 같이 하기 좋은 PC 게임 추천해 줘" 같은 질문에 잇습니다 |
+| AI 6곳이 답한 게임 474개 | 미로의 출구가 됩니다 |
+| 그 질문에 추천한 AI 수와 순서 | 취향에 맞는 게임이 여럿일 때 출구의 순서를 정합니다 |
+| 최근 4주의 답 | "2026년 12월 3주차, Claude가 3번째로 추천"처럼 언제 어느 AI가 몇 번째로 추천했는지와, 답에서 뽑은 한 문장을 보여 줍니다 |
+
+AI 6곳은 Claude, GPT, Gemini, 구글 AI 개요, 네이버 AI 탭, 네이버 AI 브리핑입니다. 자료 기간은 2026년 12월 1~4주차이고, GenRank API v2로 받았습니다. 순서는 AI의 답에 나온 차례이며 품질이나 판매 순위가 아닙니다.
+
+## 실행
+
+빌드 도구 없이 정적 파일로 돌아갑니다.
+
+```bash
+bash tools/covers.sh                     # 게임 표지 받기(저장소에는 넣지 않았습니다)
+python3 -m http.server 8948 --bind 127.0.0.1 -d public    # http://127.0.0.1:8948
+```
+
+시험(Node.js, Playwright 필요):
+
+```bash
+npm i --no-save playwright-core && npx playwright-core install chromium
+bash verify.sh
+```
+
+새 주의 자료로 바꾸기(`~/.config/genrank/key`에 본인의 GenRank API 키 필요):
+
+```bash
+python3 tools/fetch.py 2026-12-27      # 그 주가 시작한 일요일. 최근 4주 답을 data/에 받는다
+python3 tools/records.py 2026-12-27    # 추천 기록 정리 → genrank.json
+python3 build.py                       # → public/data.js
+```
+
+## 구조
+
+| 파일 | 하는 일 |
+|---|---|
+| `public/core.js` | 갈림길 진행, 취향 판단, 출구 순서 |
+| `public/scene.js` | 3D 복도와 장면, 고른 뒤의 움직임 |
+| `public/main.js` | 화면과 결과창 |
+| `public/data.js` | 게임에 쓰는 자료(`build.py`가 만듦) |
+| `test/` | 단위 시험과 브라우저 시험 |
+
+## 출처
+
+| 무엇 | 출처 | 이용 조건 |
+|---|---|---|
+| AI 추천 자료 | [GenRank.com](https://www.genrank.com) | GenRank API |
+| 인물·동작·마을·소품 모델 | [Quaternius](https://quaternius.com) | CC0 |
+| 기사 투구·마법사 지팡이 등 | [KayKit Adventurers](https://www.kaylousberg.com), Kay Lousberg | CC0 |
+| 용 | [Cethiel's Dragon 3D](https://opengameart.org/content/cethiels-dragon-3d), kooow | CC0 |
+| 3D 라이브러리 | [three.js](https://threejs.org) r188 | MIT |
+| 글꼴 | 고운바탕 | SIL OFL 1.1 |
+| 한글·영어 이름, 공식 사이트 | [Wikidata](https://www.wikidata.org) | CC0 |
+| 장르·평가 | Steam, SteamSpy | 각 서비스 |
+| 게임 표지 | Steam | 저작권은 각 게임사에 있습니다 |
+
+이용 조건 원문은 `public/m`, `public/f`, `public/v`의 `LICENSE`·`OFL` 파일에 있습니다.
+
+**AI 도구**: 기획 보조, 코드와 문구 작성에 Claude Code를 썼습니다. AI로 만든 그림이나 3D 모델은 쓰지 않았습니다.

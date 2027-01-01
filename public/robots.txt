@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hanpan-maze.vercel.app/sitemap.xml

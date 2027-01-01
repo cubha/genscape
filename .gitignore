@@ -1,0 +1,14 @@
+.env*
+*.key
+.vercel
+node_modules/
+__pycache__/
+# GenRank 원본 답(다시 나눠 주지 않는다)과 스팀 표지(게임사 저작물): 각자 받는다
+data/
+public/c/
+# 작업 메모
+docs/
+wip/
+quotes.json
+tools/kit-prep.py
+scratch.md
