@@ -311,3 +311,43 @@ test('돈 안 드는 길: 스타듀 밸리(어디서나 유료)는 나오지 않
   }
   assert.ok(pc > 20 && phone > 0, `${pc} ${phone}`);
 });
+
+// 이 게임을 추천한 AI(모든 질문을 통틀어)
+const everAI = n => new Set(Object.values(D.P[n]).flat().map(x => x[0]));
+test('사실 한 줄: 모든 게임에 붙고, 그 게임의 기록과 맞는다', () => {
+  const kinds = new Set();
+  for (const g of D.R) for (const q of Object.keys(g[1]).map(Number)) {
+    const t = F.fact(g, q), ais = everAI(g[0]), others = Object.keys(g[1]).map(Number).filter(x => x !== q); if (D.Z.includes(g[0]) && !others.length) { assert.equal(t, ''); continue; } /* 일부 질문에서 뺀 게임은 '뿐'이라고 말하지 않는다 */ assert.ok(t && t.endsWith('다.'), `${g[0]}: ${t}`);
+    if (/추천한 AI는 .+뿐입니다/.test(t)) { kinds.add('한 곳뿐'); assert.equal(ais.size, 1); assert.ok(t.includes(D.A[[...ais][0]])); assert.ok(!D.Z.includes(g[0])); }
+    else if (/이 질문에서만/.test(t)) { kinds.add('이 질문뿐'); assert.equal(others.length, 0); assert.ok(!D.Z.includes(g[0])); }
+    else if (/한 번도 추천하지 않았습니다/.test(t)) { kinds.add('한 곳만 빠짐'); assert.equal(ais.size, D.A.length - 1); assert.ok(t.includes(D.A.find((_, k) => !ais.has(k)))); assert.ok(!D.Z.includes(g[0])); }
+    else { const m = t.match(/^“(.+)”라는 질문에는 AI (\d)곳(이| 모두)/); assert.ok(m, `${g[0]}: ${t}`); kinds.add('다른 질문'); const o = D.QS.indexOf(m[1]); assert.ok(others.includes(o), t); assert.equal(g[1][o], +m[2]); assert.equal(g[1][o], Math.max(...others.map(x => g[1][x]))); }
+  }
+  assert.equal(kinds.size, 4, [...kinds].join());
+  const r = F.result(F.start(0)); assert.ok([r, ...r.others].every(x => x.fact));
+});
+
+test('질문으로 들어온 미로: 그 질문에 AI가 추천한 게임만 남고, 질문이 이미 말한 항목은 묻지 않으며, 결과 제목은 그 질문이다', () => {
+  for (let door = 0; door < D.QS.length; door++) {
+    const s0 = F.start(door); assert.deepEqual(s0.left.map(g => g[0]), D.R.filter(g => door in g[1]).map(g => g[0]));
+    const said = Object.keys(F.Q).filter(q => F.Q[q].opts.some(o => o.idx?.includes(door)));
+    assert.deepEqual(s0.dec.map(d => d.q).sort(), said.sort());
+    for (let k = 0; k < 40; k++) {
+      const r = lcg(k + door * 100), R = makeFlow(G, D, {}, r, FA); let s = R.start(door), n = 0;
+      for (let q; (q = R.next(s)); n++) { assert.ok(n < 40); assert.ok(!said.includes(q), `${D.QS[door]}: ${q}`); const l = R.live(s, q); assert.ok(l.length > 1 || q === 'sign'); s = R.choose(s, q, l[Math.floor(r() * l.length)].i); }
+      assert.ok(s.left.length > 0); const e = R.result(s); assert.equal(e.ask.q, D.QS[door]); assert.ok([e, ...e.others].every(x => x.ask.q === D.QS[door] && x.ask.on));
+      assert.ok(said.every(q => e.reads.some(d => d.q === q && d.kind === 'has' && d.picks[0].includes(D.QS[door]))));
+    }
+  }
+});
+
+test('질문으로 들어온 미로: "친구랑 같이 하기 좋은 PC 게임"은 기기와 함께를 이미 말했고, 정문은 그대로 기기부터 묻는다', () => {
+  const s = F.start(D.QS.indexOf('친구랑 같이 하기 좋은 PC 게임 추천해 줘')); assert.deepEqual(s.dec.map(d => d.t), ['PC 게임', '여럿이 하는 게임']); assert.notEqual(F.next(s), 'bag');
+  assert.equal(F.start().left.length, D.R.length); assert.equal(F.next(F.start(D.QS.indexOf('요즘 재밌는 게임 추천해 줘'))), 'bag');
+});
+
+test('자료: 분류표(steam-ids.json, tags.json)에 없는 이름은 나오지 않고, 돈 안 드는 질문의 스팀 게임은 모바일이 무료라고 확인한 것뿐이다', () => {
+  const read = f => JSON.parse(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), ids = read('steam-ids.json'), tags = read('tags.json');
+  assert.deepEqual(D.R.filter(g => !(g[0] in ids) && !(g[0] in tags)).map(g => g[0]), []);
+  const toll = D.QS.findIndex(q => /무과금/.test(q)); assert.deepEqual(D.R.filter(g => toll in g[1] && g[2] && ![945360, 1794680].includes(g[2])).map(g => g[0]), []);
+});
