@@ -123,7 +123,12 @@ async function finish(walked) { // walked: 출구 표지에서 이미 나가기�
 }
 
 const man = n => n >= 1e4 ? `${Math.round(n / 1e3) / 10}만` : n.toLocaleString('ko-KR');
-function showExit(r) {
+async function share(b, x, type) {
+  const url = location.origin + location.pathname + x.share, text = `젠스케이프에서 찾은 게임: ${x.name}${type ? `\n취향: ${type}` : ''}`;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: '젠스케이프', text, url }).catch(() => {}); // 공유 창을 그냥 닫은 경우
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); b.textContent = '링크 복사됨'; setTimeout(() => b.textContent = '결과 공유', 2000); } catch { prompt('결과 링크', url); }
+}
+function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없다)
   // 위: 남은 출구를 한 장씩 옆으로 넘긴다. 한 장 = GenRank가 AI에게 물은 질문과 그 대답(게임, AI마다 언제 몇 번째로 추천했나). 아래: 고른 길과 거기서 읽은 취향
   const add = (to, ...n) => (to.append(...n), n[0]), out = (cls, text, href) => { const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
   const facts = f => [f.pos != null && `스팀 평가 ${man(f.cnt)}개 중 ${f.pos}% 긍정`, f.mc != null && `메타크리틱 ${f.mc}점`].filter(Boolean).join(' · ');
@@ -137,7 +142,10 @@ function showExit(r) {
     const [, ko, en] = x.name.match(/^(.*[가-힣].*?) \(([A-Za-z0-9].*)\)$/) || [0, x.name], name = add(hero, el('h3', 'name', ko)); if (en) name.append(' ', el('small', '', en)); if (!i) name.id = 'top';
     if (x.facts) add(hero, el('p', 'fact', facts(x.facts)));
     const row = add(hero, el('div', 'row')), again = el('button', 'btn', '다시 하기'); again.type = 'button'; again.onclick = () => { chosen[0] = []; chosen[1] = []; ask(0); }; if (!i) again.id = 'again';
-    if (x.link) row.append(out('btn go', x.link.text, x.link.href)); row.append(again);
+    if (shared) { again.textContent = '나도 해 보기'; again.className = 'btn go'; again.onclick = () => { history.replaceState(null, '', location.pathname); $('exit').hidden = true; $('title').hidden = false; $('go').focus(); }; }
+    if (x.link) row.append(out(shared ? 'btn' : 'btn go', x.link.text, x.link.href));
+    if (!shared) { const sh = el('button', 'btn share', '결과 공유'); sh.type = 'button'; sh.onclick = () => share(sh, x, r.type); row.append(sh); }
+    row.append(again);
     // 오른쪽 판: AI가 추천한 기록
     const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI 추천 기록'), out('', 'GenRank에서 질문 보기', x.ask.href));
     if (x.fact) add(ai, el('p', 'rare', x.fact));
@@ -153,6 +161,7 @@ function showExit(r) {
   }
   card.append(deck);
   // 고른 길: 읽은 취향과 그렇게 읽힌 답. 반대로 고른 답은 흐리게 따로 둔다
+  if (!shared) {
   const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '선택 기록')), add(need, el('ol'))), short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
   for (const x of r.reads) {
     const li = add(list, el('li', x.kind === 'has' ? '' : 'soft'));
@@ -160,8 +169,12 @@ function showExit(r) {
     const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', noun(t)))); x.against.forEach(t => pk.append(el('span', 'off', `반대 선택: ${noun(t)}`)));
   }
   if (r.loose.length) { const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과 미반영')); const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', noun(t)))); }
+  }
   const src = add(card, el('p', 'src'));
   src.append('추천 순서는 AI 답변에 나온 차례이며 품질·판매 순위가 아닙니다. 여러 주에 추천한 AI는 가장 앞 순서로 추천한 주 기준. 따옴표 안은 해당 주 AI 답변 인용. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그래픽·분위기 분류: Steam·GenRank 게임 설명 기준. 표지: Steam. 평가 수·메타크리틱 점수: SteamSpy·Steam. 한글·영어 이름, 공식 사이트: Wikidata·Steam. 글꼴: 고운바탕(SIL OFL 1.1). 3D: three.js(MIT).`);
   [...card.children].forEach((e, i) => e.style.animationDelay = 300 + i * 120 + 'ms');
   $('exit').replaceChildren(card); $('exit').hidden = false; $('exit').scrollTop = 0;
 }
+
+const from = new URLSearchParams(location.search), got = from.has('g') && F.shared(from.get('g'), from.get('q'));
+if (got) { $('title').hidden = true; showExit(got, true); } // 공유받은 결과. 위의 값들이 다 준비된 뒤에 연다

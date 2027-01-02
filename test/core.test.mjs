@@ -317,6 +317,13 @@ test('결과 화면의 기록: 모든 선택지가 명사형으로 바뀐다', (
   for (const l of [...Object.values(F.Q).flatMap(q => q.opts.map(o => o.label)), ...Object.values(F.ALT).flat().flatMap(a => a[1])]) assert.ok(noun(l) && !noun(l).endsWith('다'), l);
 });
 
+test('결과 공유: 주소에 담긴 게임과 질문이 그대로 다시 열리고, 없는 게임이면 열지 않는다', () => {
+  const r = F.result(F.start()), all = [r, ...r.others]; assert.equal(all.length, F.total);
+  for (const x of all) { const p = new URLSearchParams(x.share), y = F.shared(p.get('g'), p.get('q')); assert.equal(y.name, x.name); assert.equal(y.ask.q, x.ask.q); assert.deepEqual(y.recs, x.recs); assert.deepEqual([y.others, y.reads, y.loose], [[], [], []]); }
+  const z = F.shared(r.key, '없는-질문'); assert.equal(z.key, r.key); assert.ok(z.recs.length); // 질문이 바뀌었으면 그 게임의 대표 질문
+  for (const g of ['없는 게임', '', null, '__proto__']) assert.equal(F.shared(g, 'x'), null);
+});
+
 // 이 게임을 추천한 AI(모든 질문을 통틀어)
 const everAI = n => new Set(Object.values(D.P[n]).flat().map(x => x[0]));
 test('사실 한 줄: 모든 게임에 붙고, 그 게임의 기록과 맞는다', () => {

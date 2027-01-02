@@ -45,6 +45,13 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '가로 넘침');
   assert.deepEqual(bad, [], '실패한 요청');
   if (out) await p.screenshot({ path: `${out}/${n}-exit.png` });
+  // 결과 공유: 받은 사람은 같은 게임을 보고, '나도 해 보기'는 같은 타이틀로 간다
+  await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }); });
+  const sh = p.locator('.share').first(); await sh.click(); assert.equal(await sh.textContent(), '링크 복사됨'); const url = (await p.evaluate(() => window.copied)).split('\n').at(-1);
+  const r = await b.newPage({ viewport: { width: w, height: h } }); r.on('pageerror', e => errs.push(String(e))); await r.goto(url); await r.waitForSelector('#top'); await r.waitForTimeout(600);
+  assert.equal(await r.textContent('#top'), name); assert.equal(await r.locator('.slide').count(), 1); assert.equal(await r.locator('#read, .share').count(), 0); assert.ok(await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('again').getBoundingClientRect().bottom <= innerHeight), '공유 화면 넘침');
+  if (out) await r.screenshot({ path: `${out}/${n}-shared.png` });
+  await r.click('#again'); assert.ok(await r.isVisible('#title')); assert.equal(new URL(r.url()).search, ''); await r.close();
   await p.click('#again'); await p.click('#next'); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), total); assert.equal(await p.textContent('#leftlab'), '남은 출구');
   await p.close();
 }

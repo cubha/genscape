@@ -276,13 +276,19 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
         soft: kind === 'not', src: free ? '' : os[0].idx || os[0].rest ? 'ai' : os[0].st ? 'st' : '', before: s.left.length, after: free ? s.left.length : left.length };
       return { ...s, votes, left: free ? s.left : left, last: q, asked: [...s.asked, q], dec: [...s.dec, d], mine: free ? s.mine : [...s.mine, ...os.filter(x => x.idx).map(x => x.idx)], log: [...s.log, { ...e, after: d.after }] };
     },
-    result(s) {
+    // 공유 주소로 열었을 때: 그 게임과 질문의 기록 한 장. 매주 갱신으로 게임이 빠졌으면 null
+    shared(name, slug) {
+      const g = R.find(x => x[0] === name), i = D.SL.indexOf(slug);
+      return g ? { ...this.result({ ...this.start(), left: [g] }, g[1][i] ? i : undefined), others: [] } : null;
+    },
+    result(s, q) { // q: 보여 줄 질문을 정해 두었을 때(공유)
       const m = sorted(s), bag = s.dec.find(d => d.q === 'bag'), pc = !bag || bag.kind === 'free' || bag.w.some(k => k !== 2 && k !== 3); // 콘솔·모바일로만 정해졌으면 스팀은 PC판
       const ban = s.dec.filter(d => d.w.length === 1).map(d => Q[d.q].opts[d.w[0]].no).filter(Boolean); // 정해진 조건과 부딪치는 낱말
       // 출구 하나: GenRank가 AI에게 물은 질문, 그 질문에 이 게임을 추천한 AI들의 기록, 스팀 평가
       const card = a => {
-        const i = askOf(a, s), f = FA[a[2]], rs = D.P[a[0]][i];
+        const i = q ?? askOf(a, s), f = FA[a[2]], rs = D.P[a[0]][i];
         return { key: a[0], name: shown(a), link: link(a[2], N[a[0]], pc), appid: SM[a[2]] ? a[2] : 0,
+          share: `?g=${encodeURIComponent(a[0])}&q=${D.SL[i]}`,
           ask: { q: QS[i], n: rs.length, of: D.A.length, on: onPath(a, s).length > 0, href: `https://www.genrank.com/ko-kr/q/${D.SL[i]}` },
           fact: fact(a, i), recs: rs.map(([k, w, rank, t]) => ({ ai: D.A[k], when: D.W[w], rank, t: t && !ban.some(re => re.test(t)) ? t : '' })), none: D.A.filter((_, k) => !rs.some(x => x[0] === k)),
           facts: f && (f[0] != null || f[2] != null) ? { pos: f[0], cnt: f[1], mc: f[2] } : null };
