@@ -29,7 +29,7 @@ def first(s):
     ps = re.split(r'(?<=[.!?])\s+', s); t = ps[0]
     if len(t) < 14 and len(ps) > 1 and len(t) + len(ps[1]) < 64: t += ' ' + ps[1]
     return t.strip()
-BAD = re.compile(r'[A-Za-z]{3,}(?:[ ,\'’-]+[A-Za-z]{2,}){3,}|확인|다만|출처|검색|공식 정보|라고 되어|\?$|추천 대상|과금 방식|언급량')
+BAD = re.compile(r'[A-Za-z]{3,}(?:[ ,\'’-]+[A-Za-z]{2,}){3,}|확인|다만|출처|검색|공식 정보|라고 되어|\?$|추천 대상|과금 방식|언급량|할인|정액제|<')
 def ok(t): return 12 <= len(t) <= 90 and not BAD.search(t) and re.search(r'[가-힣]', t) and t.count('(') == t.count(')') and t.count('《') == t.count('》') and not re.match(r'[>》]', t) and not re.search(r'장 이상$|[|\[\]]|\]\(|^시리즈|^[+(]|%', t)
 def line(lines, name, p, ents):  # 그 답에서 이 게임을 두고 한 말 한 줄(이름이 나온 자리마다 차례로 본다). 온전히 떼어 낼 수 없으면 None
     for i, l in enumerate(lines):

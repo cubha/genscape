@@ -93,6 +93,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title .tag{text-wrap:balance;font:700 20px var(--serif);color:#ffe9b0;text-shadow:0 1px 3px #000,0 0 12px #000}
 #title .src{font-size:12px;color:var(--dim);letter-spacing:.06em;animation-delay:.5s}
 #go,#next{margin-top:14px;padding:14px 54px;font:700 21px var(--serif);letter-spacing:.2em;color:var(--ink);background:linear-gradient(90deg,transparent,#e2c27533,transparent);border:solid;border-width:1px 0;border-image:linear-gradient(90deg,transparent,var(--gold),transparent) 1;text-shadow:0 2px 8px #000;animation:rise .9s .35s both,call 2s 1.4s infinite;transition:letter-spacing .2s,color .2s}
+#no3d{margin-top:14px;padding:12px 20px;background:#05060ccc;outline:1px solid var(--gold);color:var(--ink)}
 #go:hover,#go:focus-visible,#next:hover,#next:focus-visible{outline:0;letter-spacing:.3em;color:#fff3c8;background:linear-gradient(90deg,transparent,#e2c27566,transparent)}
 @keyframes call{50%{background:linear-gradient(90deg,transparent,#e2c2755c,transparent)}}
 /* 들어가기 전에 고르기: 어디서 → 어떤 게임 */
@@ -162,9 +163,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   #title .tag{font-size:17px}
   #ask{padding:16px 12px}#picks{--rh:50px;gap:8px}#picks .opt{font-size:14px;line-height:1.25}#next{padding:14px 30px;font-size:19px;letter-spacing:.1em}
   #exit{padding:14px 14px 24px}#exit .slide{grid-template-columns:minmax(0,1fr);gap:16px}#exit .hero img{aspect-ratio:460/170}
+  .btn{padding:4px 10px;font-size:15px}#exit .hero{padding:2px 14px 18px}#exit .hero img{width:calc(100% + 24px);margin:0 -12px}#exit .row{gap:8px}
   #exit .ai{padding:14px 14px 10px}#exit .ai li{grid-template-columns:minmax(0,1fr);gap:4px}
   #read{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 }
+@media (max-width:380px){#exit .btn{padding:4px 5px;font-size:14px}#exit .row{gap:6px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -187,8 +190,9 @@ button{font:inherit;color:inherit;cursor:pointer}
       <h1>젠스케이프</h1>
       <div class="orn"></div>
       <p class="tag">AI가 추천하는 게임 중 나에게 맞는 게임을 찾는 미로</p>
-      <p>갈림길마다 하고 싶은 행동을 고르세요.<br>내 취향에 맞는 게임이 있는 출구로 나옵니다.</p>
+      <p>무슨 게임을 할지 모르겠을 때 들어오세요.<br>갈림길마다 하고 싶은 행동을 고르면<br>내 취향에 맞는 게임이 있는 출구로 나옵니다.</p>
       <button id="go">미로에 들어간다</button>
+      <p id="no3d" role="alert" hidden>이 브라우저에서는 3D 화면을 켤 수 없습니다.<br>크롬·엣지·사파리 최신 버전에서 다시 열어 주세요.</p>
       <p class="src">출처: GenRank.com (2026년 12월 4주차)<br>모델: Quaternius · KayKit · kooow(OpenGameArt), CC0</p>
     </section>
     <section id="ask" hidden aria-labelledby="askq">

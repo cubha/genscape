@@ -65,11 +65,17 @@ for (const [w, h] of [[1280, 800], [390, 640]]) {
   await box('PC').click(); await box('콘솔').click(); await box('VR').click(); await box('VR').click(); assert.deepEqual(await on(), ['PC', '콘솔']); assert.ok(await p.locator('#picks .on').last().evaluate(e => { e.focus(); return getComputedStyle(e).getPropertyValue('--f1').trim() === '#f6d27c'; }), '고른 칸은 마우스가 올라가도 밝은 판'); await fits('where'); await p.click('#next');
   assert.equal(await p.textContent('#askq'), '어떤 게임을 찾으십니까?'); await box('여럿이 하는 게임').click(); await box('스토리 좋은 게임').focus(); await p.keyboard.press('Space'); await fits('what');
   await p.click('#back'); assert.deepEqual(await on(), ['PC', '콘솔']); await p.click('#next'); assert.deepEqual(await on(), ['여럿이 하는 게임', '스토리 좋은 게임']); await p.click('#next'); let first;
-  for (let i = 0; i < 40; i++) { await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }); if (await p.isVisible('#exit')) break; first ??= +await p.textContent('#left'); await p.locator('.opt').first().click(); await p.waitForTimeout(120); }
+  for (let i = 0; i < 40; i++) { await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }); if (await p.isVisible('#exit')) break; first ??= +await p.textContent('#left'); if (w > 640) await p.keyboard.press('1'); else await p.locator('.opt').first().click(); // 번호로도 고른다
+    await p.waitForTimeout(120); }
   assert.ok(first > 5 && first < total, '고른 만큼 줄어든 채로 시작'); await p.waitForTimeout(600);
   assert.deepEqual((await p.locator('#read li .tag').allInnerTexts()).slice(0, 2), ['PC · 콘솔 중 하나 이상', '여럿이 하는 게임 · 스토리 좋은 게임 중 하나 이상']); if (out) await p.screenshot({ path: `${out}/ask-${w}-exit.png`, fullPage: true });
   await p.click('#again'); assert.deepEqual(await on(), [], '다시 하기는 처음 선택을 비운다'); await p.click('#next'); assert.deepEqual(await on(), []); await box('여럿이 하는 게임').click(); await box('스토리 좋은 게임').click(); await p.click('#back'); await box('VR').click(); await p.click('#next'); // 기기를 바꾸면 없는 종류는 빠진다
   assert.deepEqual(await on(), []); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.ok(+await p.textContent('#left') < total); assert.deepEqual(bad, []); console.log('고르고 들어가기', w, first); await p.close();
+}
+{ // 3D를 못 켜는 브라우저: 시작 버튼 대신 안내가 나온다
+  const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
+  await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+  await p.goto(base); await p.waitForSelector('#no3d:not([hidden])'); assert.ok(!await p.isVisible('#go')); if (out) await p.screenshot({ path: `${out}/no3d.png` }); await p.close();
 }
 const p = await b.newPage(); // 없는 주소: 정적 서버에 따라 404 처리는 다르므로 파일만 확인
 assert.equal((await p.goto(base + 'robots.txt')).status(), 200); assert.equal((await p.goto(base + 'og.png')).status(), 200);

@@ -11,6 +11,8 @@ R = json.load(open(f'{D}/genrank.json', encoding='utf-8'))
 # 스팀 기록이 없는 게임의 [장르, 그림, 길이, 분위기]: GenRank 게임 설명을 읽고 하나씩 정리한 표. null·빈 글자 = 모름, [] = 해당 없음(분위기라면 현실 배경). 새 게임은 여기에 더한다
 X = json.load(open(f'{D}/tags.json', encoding='utf-8')); R['X'] = {r[0]: X[r[0]] for r in R['R'] if not r[2] and r[0] in X}
 print('장르를 아직 모르는 게임:', *[r[0] for r in R['R'] if not r[2] and X[r[0]][0] is None], sep='\n  ', file=sys.stderr)
+# 스팀에 있지만 취향 자료(steam.json)가 없는 게임의 스팀 번호: 이름이 정확히 같은 것을 상점에서 확인해 적는다. 표지와 상점 링크에만 쓴다
+C = json.load(open(f'{D}/covers.json', encoding='utf-8')); R['C'] = {r[0]: C[r[0]] for r in R['R'] if not r[2] and r[0] in C}
 # 이름·공식 사이트: 위키데이터 조회 결과(이름이 정확히 일치한 게임 항목만). 인자로 wd.jsonl을 주면 names.json을 새로 만든다.
 NP = f'{D}/names.json'
 if len(sys.argv) > 1:

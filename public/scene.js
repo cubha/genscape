@@ -1042,7 +1042,7 @@ export function createScene(cv, speed0 = 1) {
     else { cam.layers.enableAll(); rn.render(sc, cam); }
   }
   let last = performance.now();
-  (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; frame(dt); })(last);
+  (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.25, (now - last) / 1000); /* 화면이 초당 4장까지 느려져도 걷는 시간은 그대로 */ last = now; frame(dt); })(last);
 
   return {
     S,

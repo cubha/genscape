@@ -10,7 +10,13 @@ export const josa = (w, a, b) => w + (/[가-힣]$/.test(w) && (w.charCodeAt(w.le
 const NOUN = { 든다: '듦', 만든다: '만듦', 판다: '팖', 민다: '밀어 줌', 연다: '열어 봄', 지나친다: '지나감', 듣는다: '들음', 걷는다: '걸음' };
 export const noun = t => {
   const a = t.split('. ').at(-1).split(' '), w = a.pop(), c = w.charCodeAt(w.length - 2) - 44032, head = w.slice(0, -2);
-  return [...a, NOUN[w] || (!w.endsWith('다') ? w : w.endsWith('는다') ? head + '음' : c % 28 === 4 ? head + String.fromCharCode(44032 + c + 12) : c % 28 ? w.slice(0, -1) + '음' : head + String.fromCharCode(44032 + c + 16))].join(' ');
+  return [...a, NOUN[w] || (
+    !w.endsWith('다') ? w
+      : w.endsWith('는다') ? head + '음'
+      : c % 28 === 4 ? head + String.fromCharCode(44032 + c + 12) // 받침 ㄴ → ㅁ
+      : c % 28 ? w.slice(0, -1) + '음'
+      : head + String.fromCharCode(44032 + c + 16) // 받침 없음 → ㅁ
+  )].join(' ');
 };
 // ['2026년 12월 1주차', …, '2026년 12월 4주차'] → '2026년 12월 1~4주차'
 export const span = w => { const [a, b] = [w[0], w.at(-1)], m = a.slice(0, a.lastIndexOf(' ')); return b.startsWith(m + ' ') ? `${a.replace('주차', '')}~${b.slice(m.length + 1)}` : `${a}~${b}`; };
@@ -31,6 +37,7 @@ export function link(appid, w = [], pc = true) { // pc: 기기 조건에 PC가 �
 
 // rnd(0~1 난수)를 주면 갈림길 순서가 판마다 달라진다. 없으면 늘 같은 순서(시험용)
 export function makeFlow(G, D, N = {}, rnd, FA = {}) {
+  const CV = D.C || {}; // 취향 자료는 없지만 스팀에 있는 게임의 번호: 표지와 상점 링크에만 쓴다
   const R = D.R, QS = D.QS, SM = Object.fromEntries(G.map(g => [g[0], g]));
   const qi = re => { const a = QS.map((q, i) => re.test(q) ? i : -1).filter(i => i >= 0); if (!a.length) throw Error('질문 없음 ' + re); return a; };
   const need = (label, reads, re) => { const idx = qi(re); return { label, reads, idx, f: g => idx.some(i => i in g[1]) }; };
@@ -177,16 +184,22 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   // 아직 안 쓴 벌 가운데 지금 물을 수 있는 것. 앞서 기운 쪽을 바로 되묻는 벌이 먼저, 하나 고르기를 잇달아 묻는 것은 맨 뒤
   const cands = (s, q) => { const vs = s.votes?.[q] || [], [W] = tally(vs, s, q), lead = W.length === 1 ? W[0] : -1, m = v => v && ALT[q][v - 1][3], pp = vs.length && !m(vs.at(-1).v);
     const rank = v => !vs.length ? 0 : m(v) ? (m(v).some(ks => ks.length === 1 && ks[0] === lead) ? 0 : 1) : pp ? 2 : 0;
-    return (s.ord?.[q] || [0, ...ALT[q].map((_, k) => k + 1)]).filter(v => !vs.some(x => x.v === v) && liveAt(s, q, v).length > 1).map((v, i) => [rank(v), i, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); };
+    return (s.ord?.[q] || [0, ...ALT[q].map((_, k) => k + 1)])
+      .filter(v => !vs.some(x => x.v === v) && liveAt(s, q, v).length > 1)
+      .map((v, i) => [rank(v), i, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); };
   const nth = (s, q) => q === 'sign' ? s.v?.sign || 0 : cands(s, q)[0] ?? 0;
   const alt = (s, q) => ALT[q]?.[nth(s, q) - 1]; // 이번에 물을 벌(0이면 Q의 글)
   for (const s of Object.values(Q)) for (const o of s.opts) if (o.rest) { const all = s.opts.flatMap(x => x.idx || []); o.f = g => !all.some(i => i in g[1]); }
 
   // 들어가기 전에 고르는 것: 어디서(기기), 어떤 게임(니즈 갈림길의 것과 GenRank 질문에 있는 장르). q·k = 그 답에 해당하는 갈림길과 선택지
   const WHERE = ['PC', '저사양 노트북', '콘솔', '모바일', 'VR'].map((label, k) => ({ label, reads: Q.bag.opts[k].reads, idx: Q.bag.opts[k].idx }));
-  const WHAT = [...[['who', 0], ['first', 0], ['want', 0], ['want', 1], ['want', 2], ['want', 3], ['toll', 0], ['body', 0]].map(([q, k]) => ({ q, k, reads: Q[q].opts[k].reads, idx: Q[q].opts[k].idx })),
+  const WHAT = [
+    ...[['who', 0], ['first', 0], ['want', 0], ['want', 1], ['want', 2], ['want', 3], ['toll', 0], ['body', 0]]
+      .map(([q, k]) => ({ q, k, reads: Q[q].opts[k].reads, idx: Q[q].opts[k].idx })),
     { q: 'who', k: 0, reads: 'MMORPG', idx: qi(/MMORPG/) }, { reads: '수집형 RPG', idx: qi(/수집형/) }].map((o, i) => ({ ...o, i, label: o.reads }));
-  const on = (g, o) => o.idx.some(i => i in g[1]), enter = (g, where, os) => (!where.length || where.some(k => on(g, WHERE[k]))) && (!os.length || os.some(o => on(g, o) && !(o.q === 'toll' && !where.includes(3) && PHONE_FREE.includes(g[2]))));
+  const on = (g, o) => o.idx.some(i => i in g[1]);
+  const enter = (g, where, os) => (!where.length || where.some(k => on(g, WHERE[k])))
+    && (!os.length || os.some(o => on(g, o) && !(o.q === 'toll' && !where.includes(3) && PHONE_FREE.includes(g[2]))));
 
   const NEED = ['who', 'first', 'want', 'toll', 'body'], TASTE = ['art', 'mood', 'fight', 'play'], TAG = ['dark', 'camp', 'riddle', 'fall'];
   const sizes = (q, left) => Q[q].opts.filter(o => any(left, o)).map(o => left.filter(o.f).length);
@@ -214,15 +227,28 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   const byAI = g => (x, y) => g[1][y] - g[1][x] || top1(g, x) - top1(g, y);
   // 정한 기기와 다른 기기를 물은 질문(PC를 골랐는데 "모바일 게임 추천해 줘")은 제목으로 쓰지 않는다. 컴퓨터와 노트북은 같은 기기로 본다
   const kin = k => k < 2 ? [0, 1] : [k], devs = k => Q.bag.opts[k].idx || [];
-  const alien = s => { const w = s.dec.find(d => d.q === 'bag' && d.kind !== 'free')?.w; if (!w) return () => false; const mine = w.flatMap(kin); return i => !mine.some(k => devs(k).includes(i)) && [0, 1, 2, 3, 4].some(k => devs(k).includes(i)); };
+  const alien = s => {
+    const w = s.dec.find(d => d.q === 'bag' && d.kind !== 'free')?.w; if (!w) return () => false;
+    const mine = w.flatMap(kin);
+    return i => !mine.some(k => devs(k).includes(i)) && [0, 1, 2, 3, 4].some(k => devs(k).includes(i));
+  };
   // 이 게임의 제목 질문: 고른 길에 묶인 질문(없으면 전부) 중 가장 많은 AI가, 같으면 순서가 더 앞인 질문
   const onPath = (g, s) => { const no = alien(s); return [...new Set(s.mine.flat())].filter(i => i in g[1] && !no(i)).sort(byAI(g)); };
   const askOf = (g, s) => { const no = alien(s), a = Object.keys(g[1]).map(Number).sort(byAI(g)); return onPath(g, s)[0] ?? a.find(i => !no(i)) ?? a[0]; };
   // 출구 순서: 정한 취향에 맞는지 모르는 칸이 적은 게임부터, 그다음 그 질문의 AI 추천(몇 곳, 몇 번째)으로 세운다
   const colsOf = s => s.dec.filter(d => d.kind !== 'free').map(d => Q[d.q]?.opts[d.w[0]]?.col).filter(Boolean); // 정한 취향들이 읽은 칸
-  const sorted = s => { const cols = colsOf(s); return s.left.map(g => { const i = askOf(g, s); return [g, onPath(g, s).length > 0, g[1][i], top1(g, i), cols.filter(c => blank(g, c)).length]; }).sort((a, b) => a[4] - b[4] || b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || !!b[0][2] - !!a[0][2]).map(x => x[0]); };
+  const sorted = s => {
+    const cols = colsOf(s);
+    return s.left.map(g => { const i = askOf(g, s); return { g, path: onPath(g, s).length > 0, ais: g[1][i], rank: top1(g, i), gaps: cols.filter(c => blank(g, c)).length }; })
+      .sort((a, b) => a.gaps - b.gaps || b.path - a.path || b.ais - a.ais || a.rank - b.rank || !!b.g[2] - !!a.g[2]).map(x => x.g);
+  };
 
-  const live = (s, q) => { const v = nth(s, q), a = ALT[q]?.[v - 1]; return (q === 'sign' ? [0, 1] : liveAt(s, q, v)).map(i => ({ i, label: a ? a[1][i] : Q[q].opts[i].label, pic: a ? undefined : Q[q].pics?.[i], for: q === 'sign' ? [i] : vmap(q, v)[i] })); }; // i: 그 장면의 선택지 번호, for: 그 답이 손을 들어 주는 Q의 선택지들
+  // i: 그 장면의 선택지 번호, for: 그 답이 손을 들어 주는 Q의 선택지들
+  const live = (s, q) => {
+    const v = nth(s, q), a = ALT[q]?.[v - 1];
+    return (q === 'sign' ? [0, 1] : liveAt(s, q, v)).map(i => ({
+      i, label: a ? a[1][i] : Q[q].opts[i].label, pic: a ? undefined : Q[q].pics?.[i], for: q === 'sign' ? [i] : vmap(q, v)[i] }));
+  };
   // 대사는 지금 남은 길 수를 말한다(길동무)
   const say = (s, q) => { const t = alt(s, q)?.[0] || Q[q].say; const l = live(s, q); return typeof t === 'function' ? t(l.length, l.map(o => o.i)) : t; }; // 대사는 지금 남은 길만 말한다
   // 이 게임의 기록에서 다른 데서는 보기 어려운 사실 한 줄. i = 지금 보여 주는 질문. D.Z(일부 질문에서 뺀 게임)에는 '뿐'이라고 말하지 않는다
@@ -246,9 +272,16 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const os = WHAT.filter(o => what.includes(o.i)), a = where.flatMap(k => WHERE[k].idx), b = os.flatMap(o => o.idx), both = a.filter(i => b.includes(i));
       const qs = [...new Set(os.map(o => o.q).filter(Boolean))], one = qs.length === 1 && os.every(o => o.q); // 고른 종류가 모두 한 항목의 것이면 그 항목의 답이다
-      const said = (q, name, w, list) => ({ q, name, kind: list.length > 1 ? 'any' : 'has', tags: list.map(o => o.reads), w, picks: ['초기 선택'], against: [], n: 1, of: 1, t: list.map(o => o.reads).join(' · '), split: false, soft: false, src: 'ai' });
-      return { left: where.length || os.length ? R.filter(g => enter(g, where, os)) : R, asked: [...(where.length ? ['bag'] : []), ...qs], log: [], mine: both.length ? [both] : [a, b].filter(x => x.length), votes: {},
-        dec: [...(where.length ? [said('bag', Q.bag.name, where, where.map(k => WHERE[k]))] : []), ...(os.length ? [said(one ? qs[0] : 'what', '찾는 게임', one ? [...new Set(os.map(o => o.k))] : [], os)] : [])],
+      const said = (q, name, w, list) => ({
+        q, name, kind: list.length > 1 ? 'any' : 'has', tags: list.map(o => o.reads), w, picks: ['초기 선택'], against: [], n: 1, of: 1,
+        t: list.map(o => o.reads).join(' · '), split: false, soft: false, src: 'ai' });
+      return {
+        left: where.length || os.length ? R.filter(g => enter(g, where, os)) : R,
+        asked: [...(where.length ? ['bag'] : []), ...qs], log: [], votes: {},
+        mine: both.length ? [both] : [a, b].filter(x => x.length),
+        dec: [
+          ...(where.length ? [said('bag', Q.bag.name, where, where.map(k => WHERE[k]))] : []),
+          ...(os.length ? [said(one ? qs[0] : 'what', '찾는 게임', one ? [...new Set(os.map(o => o.k))] : [], os)] : [])],
         v: rnd ? { sign: Math.floor(rnd() * 3) } : {}, ord: rnd ? Object.fromEntries(Object.keys(Q).map(q => [q, mix([0, ...ALT[q].map((_, k) => k + 1)])])) : {} };
     },
     next: nextQ,
@@ -266,15 +299,18 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       const os = W.map(k => Q[q].opts[k]), pass = (W.length ? s.left.filter(g => os.some(x => x.f(g))) : s.left).filter(g => !(buy && PHONE_FREE.includes(g[2])));
       // 정한 취향 가운데 두 칸 넘게 모르는 게임은, 전부 확인된 게임이 남아 있을 때만 뺀다(모르는 게임만 끝까지 남는 것을 막는다)
       const cols = [...colsOf(s), ...(os[0]?.col ? [os[0].col] : [])], gaps = g => cols.filter(c => blank(g, c)).length, left = pass.some(g => !gaps(g)) ? pass.filter(g => gaps(g) < 2) : pass;
-      const free = os.find(x => !x.idx && !x.rest && !x.st) || (os.length !== 1 && left.length === s.left.length && { reads: '가리지 않음' });
-      const real = Q[q].opts.map((_, k) => k).filter(k => { const o = Q[q].opts[k]; return o.idx || o.rest || o.st; }), out = real.filter(k => !W.includes(k)), one = os.length === 1, no = one && (!!os[0].rest || /제외$/.test(os[0].reads));
+      const free = os.find(x => !x.idx && !x.rest && !x.st) || (os.length !== 1 && left.length === s.left.length && { reads: '가리지 않음', mixed: true }); // mixed: 답이 여러 갈래라 거르지 않았다
+      const real = Q[q].opts.map((_, k) => k).filter(k => { const o = Q[q].opts[k]; return o.idx || o.rest || o.st; }), out = real.filter(k => !W.includes(k));
+      const one = os.length === 1, no = one && (!!os[0].rest || /제외$/.test(os[0].reads));
       const kind = free ? 'free' : one ? (no ? 'not' : 'has') : out.length && vs.every(x => x.for.length > 1) ? 'not' : 'any'; // 답이 전부 "이것만 아니면" 꼴일 때만 뺀 것으로 읽는다. 하나씩 다르게 고른 것은 어느 쪽이든
       const tags = free ? [free.reads] : kind === 'not' ? (one ? [os[0].reads.replace(/ 제외$/, '')] : out.map(k => Q[q].opts[k].reads)) : os.map(x => x.reads);
       const yes = x => kind === 'has' || one ? x.for.includes(W[0]) : kind === 'not' ? !x.for.some(k => out.includes(k)) : true; // 그렇게 읽히는 쪽으로 고른 답인가
-      const d = { q, name: Q[q].name, kind, tags, w: W, picks: vs.filter(yes).map(x => x.label), against: vs.filter(x => !yes(x)).map(x => x.label), n: vs.filter(yes).length, of: vs.length,
+      const d = { q, name: Q[q].name, kind, mixed: !!free.mixed, tags, w: W,
+        picks: vs.filter(yes).map(x => x.label), against: vs.filter(x => !yes(x)).map(x => x.label), n: vs.filter(yes).length, of: vs.length,
         t: free ? free.reads : kind === 'not' ? tags.map(t => t + ' 제외').join(' · ') : os.map(x => x.reads).join(' 또는 '), split: vs.some(x => !W.every(k => x.for.includes(k))),
         soft: kind === 'not', src: free ? '' : os[0].idx || os[0].rest ? 'ai' : os[0].st ? 'st' : '', before: s.left.length, after: free ? s.left.length : left.length };
-      return { ...s, votes, left: free ? s.left : left, last: q, asked: [...s.asked, q], dec: [...s.dec, d], mine: free ? s.mine : [...s.mine, ...os.filter(x => x.idx).map(x => x.idx)], log: [...s.log, { ...e, after: d.after }] };
+      return { ...s, votes, left: free ? s.left : left, last: q, asked: [...s.asked, q], dec: [...s.dec, d],
+        mine: free ? s.mine : [...s.mine, ...os.filter(x => x.idx).map(x => x.idx)], log: [...s.log, { ...e, after: d.after }] };
     },
     // 공유 주소로 열었을 때: 그 게임과 질문의 기록 한 장. 매주 갱신으로 게임이 빠졌으면 null
     shared(name, slug) {
@@ -287,10 +323,11 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       // 출구 하나: GenRank가 AI에게 물은 질문, 그 질문에 이 게임을 추천한 AI들의 기록, 스팀 평가
       const card = a => {
         const i = q ?? askOf(a, s), f = FA[a[2]], rs = D.P[a[0]][i];
-        return { key: a[0], name: shown(a), link: link(a[2], N[a[0]], pc), appid: SM[a[2]] ? a[2] : 0,
+        return { key: a[0], name: shown(a), link: link(a[2] || CV[a[0]], N[a[0]], pc), appid: SM[a[2]] ? a[2] : CV[a[0]] || 0,
           share: `?g=${encodeURIComponent(a[0])}&q=${D.SL[i]}`,
           ask: { q: QS[i], n: rs.length, of: D.A.length, on: onPath(a, s).length > 0, href: `https://www.genrank.com/ko-kr/q/${D.SL[i]}` },
-          fact: fact(a, i), recs: rs.map(([k, w, rank, t]) => ({ ai: D.A[k], when: D.W[w], rank, t: t && !ban.some(re => re.test(t)) ? t : '' })), none: D.A.filter((_, k) => !rs.some(x => x[0] === k)),
+          fact: fact(a, i), none: D.A.filter((_, k) => !rs.some(x => x[0] === k)),
+          recs: rs.map(([k, w, rank, t]) => ({ ai: D.A[k], when: D.W[w], rank, t: t && !ban.some(re => re.test(t)) ? t : '' })),
           facts: f && (f[0] != null || f[2] != null) ? { pos: f[0], cnt: f[1], mc: f[2] } : null };
       };
       return { ...card(m[0]), others: m.slice(1).map(card),

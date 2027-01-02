@@ -7,11 +7,13 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const quick = new URLSearchParams(location.search).has('fast') ? 12 : matchMedia('(prefers-reduced-motion:reduce)').matches ? 4 : 1; // 시험·움직임 줄이기
 const sleep = ms => new Promise(r => setTimeout(r, ms / quick));
-const F = makeFlow(G, D, N, Math.random, FA), scene = createScene($('cv'), quick);
+const F = makeFlow(G, D, N, Math.random, FA);
+let scene = null;
+try { scene = createScene($('cv'), quick); } catch (e) { console.warn(e); $('go').hidden = true; $('no3d').hidden = false; } // 3D를 못 켜는 브라우저: 시작 버튼 대신 안내
 const chosen = [[], []]; // 들어가기 전에 고른 것: 어디서, 어떤 게임
 let s, turns, busy = false, skipType = null;
 
-scene.idle(0);
+scene?.idle(0);
 
 $('go').onclick = () => ask(0);
 
@@ -22,7 +24,8 @@ function ask(step) {
   $('title').hidden = true; $('exit').hidden = true; $('ask').hidden = false;
   $('step').textContent = `${step + 1} / 2`; $('askq').textContent = step ? '어떤 게임을 찾으십니까?' : '어디서 할 게임을 찾으십니까?';
   $('picks').replaceChildren(...list.map(o => {
-    const b = el('button', 'opt'), box = el('i'), mark = () => { const on = chosen[step].includes(o.i); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); box.dataset.n = on ? '✓' : ''; };
+    const b = el('button', 'opt'), box = el('i');
+    const mark = () => { const on = chosen[step].includes(o.i); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); box.dataset.n = on ? '✓' : ''; };
     box.ariaHidden = 'true'; b.type = 'button'; b.setAttribute('role', 'checkbox'); b.append(box, el('span', '', o.label)); mark();
     b.onclick = () => { chosen[step] = chosen[step].includes(o.i) ? chosen[step].filter(i => i !== o.i) : [...chosen[step], o.i].sort((x, y) => x - y); mark(); };
     return b;
@@ -42,10 +45,15 @@ function start() {
 async function type(text) {
   const say = $('say'); say.textContent = ''; say.classList.add('typing');
   let skip = false; skipType = () => skip = true;
-  for (const ch of text) { say.textContent += ch; if (!skip) await sleep(26); }
+  const t0 = performance.now(); // 글자 수는 지난 시간으로 센다(느린 기기에서도 같은 시간에 끝나게)
+  for (let n = 0; n < text.length;) { n = skip ? text.length : Math.floor((performance.now() - t0) * quick / 26) + 1; say.textContent = text.slice(0, n); await sleep(26); }
   say.classList.remove('typing'); skipType = null;
 }
 $('talk').addEventListener('pointerdown', () => skipType?.());
+addEventListener('keydown', e => { // 선택지에 적힌 번호를 눌러 고른다
+  if (busy || e.repeat || e.ctrlKey || e.altKey || e.metaKey || $('talk').hidden || !/^[1-9]$/.test(e.key)) return;
+  $('opts').children[e.key - 1]?.click();
+});
 
 // 선택지가 칸 수보다 많으면 아래 가운데 단추가 뜬다. 끝까지 내리면 사라진다
 const more = () => { const o = $('opts'); $('more').hidden = o.scrollHeight - o.scrollTop - o.clientHeight < 4; };
@@ -139,24 +147,36 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
     // 왼쪽 판: 게임
     const hero = add(sl, el('div', 'hero pl'));
     if (x.appid) { const img = add(hero, el('img')); img.src = `c/${x.appid}.jpg`; img.alt = ''; if (i) img.loading = 'lazy'; }
-    const [, ko, en] = x.name.match(/^(.*[가-힣].*?) \(([A-Za-z0-9].*)\)$/) || [0, x.name], name = add(hero, el('h3', 'name', ko)); if (en) name.append(' ', el('small', '', en)); if (!i) name.id = 'top';
+    const [, ko, en] = x.name.match(/^(.*[가-힣].*?) \(([A-Za-z0-9].*)\)$/) || [0, x.name], name = add(hero, el('h3', 'name', ko));
+    if (en) name.append(' ', el('small', '', en)); if (!i) name.id = 'top';
     if (x.facts) add(hero, el('p', 'fact', facts(x.facts)));
     const row = add(hero, el('div', 'row')), again = el('button', 'btn', '다시 하기'); again.type = 'button'; again.onclick = () => { chosen[0] = []; chosen[1] = []; ask(0); }; if (!i) again.id = 'again';
-    if (shared) { again.textContent = '나도 해 보기'; again.className = 'btn go'; again.onclick = () => { history.replaceState(null, '', location.pathname); $('exit').hidden = true; $('title').hidden = false; $('go').focus(); }; }
+    if (shared) {
+      again.textContent = '나도 해 보기'; again.className = 'btn go';
+      again.onclick = () => { history.replaceState(null, '', location.pathname); $('exit').hidden = true; $('title').hidden = false; $('go').focus(); };
+    }
     if (x.link) row.append(out(shared ? 'btn' : 'btn go', x.link.text, x.link.href));
+    else if (!shared) row.append(out('btn go', 'GenRank에서 보기', x.ask.href)); // 나갈 곳을 모르는 게임
     if (!shared) { const sh = el('button', 'btn share', '결과 공유'); sh.type = 'button'; sh.onclick = () => share(sh, x, r.type); row.append(sh); }
     row.append(again);
     // 오른쪽 판: AI가 추천한 기록
     const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI 추천 기록'), out('', 'GenRank에서 질문 보기', x.ask.href));
     if (x.fact) add(ai, el('p', 'rare', x.fact));
     const ul = add(ai, el('ul'));
-    for (const c of x.recs) { const li = add(ul, el('li')), who = add(li, el('p', 'who')); who.append(el('small', '', c.when), c.ai + ' ', el('b', '', c.rank === 1 ? '첫 번째' : `${c.rank}번째`), ' 추천'); if (c.t) add(li, el('p', 'say', `“${c.t}”`)); }
+    for (const c of x.recs) {
+      const li = add(ul, el('li')), who = add(li, el('p', 'who'));
+      who.append(el('small', '', c.when), c.ai + ' ', el('b', '', c.rank === 1 ? '첫 번째' : `${c.rank}번째`), ' 추천');
+      if (c.t) add(li, el('p', 'say', `“${c.t}”`));
+    }
     if (x.none.length) add(ai, el('p', 'none', `이 질문에 추천하지 않은 AI: ${x.none.join(', ')} (${weeks.replace(/^\d+년 /, '')})`));
     return sl; });
   if (all.length > 1) { // 넘김 띠: 이전 · 몇 번째 · 다음
-    const pg = add(card, el('div', 'pager')), mk = (t, d) => { const b = el('button', 'nav', d < 0 ? '‹' : '›'); b.type = 'button'; b.setAttribute('aria-label', t); b.onclick = () => slides[at() + d]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); return b; };
+    const pg = add(card, el('div', 'pager')), mk = (t, d) => {
+      const b = el('button', 'nav', d < 0 ? '‹' : '›'); b.type = 'button'; b.setAttribute('aria-label', t);
+      b.onclick = () => slides[at() + d]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); return b; };
     const at = () => Math.round(deck.scrollLeft / (slides[1].offsetLeft - slides[0].offsetLeft)) || 0, prev = mk('이전 출구', -1), pos = el('span', 'pos'), next = mk('다음 출구', 1); pos.id = 'pos';
-    const upd = () => { const i = at(); pos.textContent = `남은 출구 ${i + 1} / ${all.length}`; prev.disabled = !i; next.disabled = i === all.length - 1; deck.style.height = slides[i].offsetHeight + 'px'; }; // 장마다 길이가 달라 지금 장에 맞춘다
+    const upd = () => { // 장마다 길이가 달라 지금 장에 맞춘다
+      const i = at(); pos.textContent = `남은 출구 ${i + 1} / ${all.length}`; prev.disabled = !i; next.disabled = i === all.length - 1; deck.style.height = slides[i].offsetHeight + 'px'; };
     pg.append(prev, pos, next); deck.addEventListener('scroll', upd); new ResizeObserver(upd).observe(slides[0]);
   }
   card.append(deck);
@@ -165,10 +185,16 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
   const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '선택 기록')), add(need, el('ol'))), short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
   for (const x of r.reads) {
     const li = add(list, el('li', x.kind === 'has' ? '' : 'soft'));
-    add(li, el('b', 'tag', x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 중 하나 이상` : x.kind === 'free' ? `${x.name} 무관` : x.kind === 'not' ? `${x.tags.join(' · ')} 제외` : x.tags.join(' · ')));
+    add(li, el('b', 'tag',
+      x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 중 하나 이상`
+        : x.kind === 'free' ? `${x.name} ${x.mixed ? '다양' : '무관'}`
+        : x.kind === 'not' ? `${x.tags.join(' · ')} 제외` : x.tags.join(' · ')));
     const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', noun(t)))); x.against.forEach(t => pk.append(el('span', 'off', `반대 선택: ${noun(t)}`)));
   }
-  if (r.loose.length) { const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과 미반영')); const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', noun(t)))); }
+  if (r.loose.length) {
+    const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과 미반영'));
+    const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', noun(t))));
+  }
   }
   const src = add(card, el('p', 'src'));
   src.append('추천 순서는 AI 답변에 나온 차례이며 품질·판매 순위가 아닙니다. 여러 주에 추천한 AI는 가장 앞 순서로 추천한 주 기준. 따옴표 안은 해당 주 AI 답변 인용. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그래픽·분위기 분류: Steam·GenRank 게임 설명 기준. 표지: Steam. 평가 수·메타크리틱 점수: SteamSpy·Steam. 한글·영어 이름, 공식 사이트: Wikidata·Steam. 글꼴: 고운바탕(SIL OFL 1.1). 3D: three.js(MIT).`);

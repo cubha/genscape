@@ -317,6 +317,18 @@ test('결과 화면의 기록: 모든 선택지가 명사형으로 바뀐다', (
   for (const l of [...Object.values(F.Q).flatMap(q => q.opts.map(o => o.label)), ...Object.values(F.ALT).flat().flatMap(a => a[1])]) assert.ok(noun(l) && !noun(l).endsWith('다'), l);
 });
 
+test('표지만 아는 게임: 표지와 상점 링크에만 쓰고 취향 판단은 바꾸지 않는다', () => {
+  const r = F.result(F.start()), all = [r, ...r.others], ids = Object.values(D.C); assert.ok(ids.length > 50); assert.equal(new Set(ids).size, ids.length);
+  for (const [name, id] of Object.entries(D.C)) { const g = D.R.find(x => x[0] === name), x = all.find(x => x.key === name); assert.equal(g[2], 0); assert.equal(x.appid, id); assert.match(x.link.href, /^https:/); }
+  const bare = makeFlow(G, { ...D, C: {} }, {}, undefined, FA), walk = R => { let s = R.start(); for (let q; (q = R.next(s));) s = R.choose(s, q, R.live(s, q)[0].i); return s.left.map(g => g[0]); }; assert.deepEqual(walk(F), walk(bare));
+});
+
+test('풀이: 여러 갈래로 골라 거르지 않은 것(mixed)과 무엇이든 좋다를 구분한다', () => {
+  let any = 0, mix = 0;
+  for (let k = 0; k < 600; k++) for (const x of F.result(roam(k)[1]).reads) if (x.kind === 'free') x.mixed ? mix++ : any++; else assert.equal(x.mixed ?? false, false);
+  assert.ok(any > 0 && mix > 0, `${any} ${mix}`);
+});
+
 test('결과 공유: 주소에 담긴 게임과 질문이 그대로 다시 열리고, 없는 게임이면 열지 않는다', () => {
   const r = F.result(F.start()), all = [r, ...r.others]; assert.equal(all.length, F.total);
   for (const x of all) { const p = new URLSearchParams(x.share), y = F.shared(p.get('g'), p.get('q')); assert.equal(y.name, x.name); assert.equal(y.ask.q, x.ask.q); assert.deepEqual(y.recs, x.recs); assert.deepEqual([y.others, y.reads, y.loose], [[], [], []]); }
