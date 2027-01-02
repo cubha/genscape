@@ -13,6 +13,8 @@ X = json.load(open(f'{D}/tags.json', encoding='utf-8')); R['X'] = {r[0]: X[r[0]]
 print('장르를 아직 모르는 게임:', *[r[0] for r in R['R'] if not r[2] and X[r[0]][0] is None], sep='\n  ', file=sys.stderr)
 # 스팀에 있지만 취향 자료(steam.json)가 없는 게임의 스팀 번호: 이름이 정확히 같은 것을 상점에서 확인해 적는다. 표지와 상점 링크에만 쓴다
 C = json.load(open(f'{D}/covers.json', encoding='utf-8')); R['C'] = {r[0]: C[r[0]] for r in R['R'] if not r[2] and r[0] in C}
+# 스팀에 없는 게임의 표지 파일 이름(tools/art.py가 받는다)
+I = json.load(open(f'{D}/art.json', encoding='utf-8')); R['I'] = {r[0]: I[r[0]][0] for r in R['R'] if r[0] in I}
 # 이름·공식 사이트: 위키데이터 조회 결과(이름이 정확히 일치한 게임 항목만). 인자로 wd.jsonl을 주면 names.json을 새로 만든다.
 NP = f'{D}/names.json'
 if len(sys.argv) > 1:

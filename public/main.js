@@ -38,7 +38,7 @@ function ask(step) {
 
 function start() {
   s = F.start(...chosen); turns = [];
-  $('ask').hidden = true; $('picks').replaceChildren(); $('exit').replaceChildren(); $('game').classList.remove('done'); $('game').classList.add('play'); $('leftlab').textContent = '남은 출구';
+  $('ask').hidden = true; $('picks').replaceChildren(); $('exit').replaceChildren(); $('game').classList.remove('done'); $('game').classList.add('play'); $('leftlab').textContent = '남은 AI 추천 게임';
   $('talk').hidden = false; $('bar').hidden = false; $('left').textContent = s.left.length;
   scene.stop(); scene.S.flash = 1; scene.S.lift = matchMedia('(max-width:640px)').matches ? .3 : .26; clearBanner($('ban')); drawBar(); quests(); turn(); // 아래를 대사가 덮는 만큼 장면을 올려 잡는다
 }
@@ -96,7 +96,7 @@ async function pick(q, i, door, n, btn) {
 // 왼쪽 목록: 살피는 중인 퀘스트 둘까지와 방금 끝난 것 하나
 function quests(fresh) {
   const d = s.dec.at(-1);
-  drawList($('prog'), F.prog(s).slice(-2), d && { q: d.q, got: tagOf(d), n: s.dec.length }, fresh);
+  drawList($('prog'), F.prog(s).slice(-2), d && { q: d.q, got: tagOf(d) }, fresh);
 }
 // 배너는 대사와 겹치지 않는 가장 낮은 자리에 둔다
 function placeBanner() {
@@ -159,7 +159,7 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
     hd.append(el('p', '', x.ask.on ? '선택과 일치하는 GenRank 질문' : 'GenRank 질문'), el('h2', '', `“${x.ask.q}”`), el('strong', '', `AI ${x.ask.of}곳 ${x.ask.n === x.ask.of ? '모두' : `중 ${x.ask.n}곳`} 추천`));
     // 왼쪽 판: 게임
     const hero = add(sl, el('div', 'hero pl'));
-    if (x.appid) { const img = add(hero, el('img')); img.src = `c/${x.appid}.jpg`; img.alt = ''; if (i) img.loading = 'lazy'; }
+    const img = add(hero, el('img')); img.src = x.cover ? `c/${x.cover}.jpg` : 'exit.jpg'; img.alt = ''; if (i) img.loading = 'lazy'; // 표지를 못 구한 게임은 미로의 출구 그림
     const [, ko, en] = x.name.match(/^(.*[가-힣].*?) \(([A-Za-z0-9].*)\)$/) || [0, x.name], name = add(hero, el('h3', 'name', ko));
     if (en) name.append(' ', el('small', '', en)); if (!i) name.id = 'top';
     if (x.facts) add(hero, el('p', 'fact', facts(x.facts)));
@@ -174,7 +174,6 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
     row.append(again);
     // 오른쪽 판: AI가 추천한 기록
     const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI 추천 기록'), out('', 'GenRank에서 질문 보기', x.ask.href));
-    if (x.fact) add(ai, el('p', 'rare', x.fact));
     const ul = add(ai, el('ul'));
     for (const c of x.recs) {
       const li = add(ul, el('li')), who = add(li, el('p', 'who'));
@@ -182,6 +181,7 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
       if (c.t) add(li, el('p', 'say', `“${c.t}”`));
     }
     if (x.none.length) add(ai, el('p', 'none', `이 질문에 추천하지 않은 AI: ${x.none.join(', ')} (${weeks.replace(/^\d+년 /, '')})`));
+    if (x.fact) add(ai, el('p', 'none', x.fact)); // 다른 질문의 기록이라 이 질문의 기록과 떨어뜨려 맨 아래에 둔다
     return sl; });
   if (all.length > 1) { // 넘김 띠: 이전 · 몇 번째 · 다음
     const pg = add(card, el('div', 'pager')), mk = (t, d) => {
@@ -189,7 +189,7 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
       b.onclick = () => slides[at() + d]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); return b; };
     const at = () => Math.round(deck.scrollLeft / (slides[1].offsetLeft - slides[0].offsetLeft)) || 0, prev = mk('이전 출구', -1), pos = el('span', 'pos'), next = mk('다음 출구', 1); pos.id = 'pos';
     const upd = () => { // 장마다 길이가 달라 지금 장에 맞춘다
-      const i = at(); pos.textContent = `남은 출구 ${i + 1} / ${all.length}`; prev.disabled = !i; next.disabled = i === all.length - 1; deck.style.height = slides[i].offsetHeight + 'px'; };
+      const i = at(); pos.textContent = `남은 게임 ${i + 1} / ${all.length}`; prev.disabled = !i; next.disabled = i === all.length - 1; deck.style.height = slides[i].offsetHeight + 'px'; };
     pg.append(prev, pos, next); deck.addEventListener('scroll', upd); new ResizeObserver(upd).observe(slides[0]);
   }
   card.append(deck);
@@ -207,7 +207,7 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
   }
   }
   const src = add(card, el('p', 'src'));
-  src.append('추천 순서는 AI 답변에 나온 차례이며 품질·판매 순위가 아닙니다. 여러 주에 추천한 AI는 가장 앞 순서로 추천한 주 기준. 따옴표 안은 해당 주 AI 답변 인용. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그래픽·분위기 분류: Steam·GenRank 게임 설명 기준. 표지: Steam. 평가 수·메타크리틱 점수: SteamSpy·Steam. 한글·영어 이름, 공식 사이트: Wikidata·Steam. 글꼴: 고운바탕(SIL OFL 1.1). 3D: three.js(MIT).`);
+  src.append('추천 순서는 AI 답변에 나온 차례이며 품질·판매 순위가 아닙니다. 여러 주에 추천한 AI는 가장 앞 순서로 추천한 주 기준. 따옴표 안은 해당 주 AI 답변 인용. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그래픽·분위기 분류: Steam·GenRank 게임 설명 기준. 표지: Steam·App Store·공식 사이트·위키백과(저작권은 각 게임사). 평가 수·메타크리틱 점수: SteamSpy·Steam. 한글·영어 이름, 공식 사이트: Wikidata·Steam. 글꼴: 고운바탕(SIL OFL 1.1). 3D: three.js(MIT).`);
   [...card.children].forEach((e, i) => e.style.animationDelay = 300 + i * 120 + 'ms');
   $('exit').replaceChildren(card); $('exit').hidden = false; $('exit').scrollTop = 0;
 }

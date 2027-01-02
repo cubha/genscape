@@ -47,7 +47,7 @@ null
 "로보토미 코퍼레이션": [
 "로보토미 코퍼레이션",
 "Lobotomy Corporation",
-"https://lobotomycorp.kr/"
+null
 ],
 "숲속의 작은 마녀": [
 "숲속의 작은 마녀",
@@ -187,17 +187,17 @@ null,
 "Honkai: Star Rail": [
 "붕괴: 스타레일",
 "Honkai: Star Rail",
-"https://www.honkaistarrail.com/en"
+"https://hsr.hoyoverse.com/ko-kr/"
 ],
 "Genshin Impact": [
 "원신",
 null,
-"https://ys.mihoyo.com/"
+"https://genshin.hoyoverse.com/ko/"
 ],
 "쿠키런: 킹덤": [
 "쿠키런: 킹덤",
 "Cookie Run: Kingdom",
-"https://www.cookierun-kingdom.com/"
+"https://www.cookierun-kingdom.com/ko/"
 ],
 "발라트로": [
 "발라트로",
@@ -207,12 +207,12 @@ null,
 "리그 오브 레전드": [
 "리그 오브 레전드",
 "League of Legends",
-"https://lol.garena.tw/"
+"https://www.leagueoflegends.com/ko-kr/"
 ],
 "Valorant": [
 "발로란트",
 "Valorant",
-"https://playvalorant.com"
+"https://playvalorant.com/ko-kr/"
 ],
 "배틀그라운드": [
 "배틀그라운드",
@@ -277,7 +277,7 @@ null,
 "마인크래프트": [
 "마인크래프트",
 "Minecraft",
-"https://minecraft.net"
+"https://www.minecraft.net/ko-kr"
 ],
 "Black Desert Mobile": [
 null,
@@ -287,7 +287,7 @@ null
 "Blue Protocol: Star Resonance": [
 "블루 프로토콜: 스타 레조넌스",
 "Blue Protocol: Star Resonance",
-"https://gm.qq.com/"
+"https://playbpsr.com/"
 ],
 "Albion Online": [
 "알비온 온라인",
@@ -307,7 +307,7 @@ null
 "타워 오브 판타지": [
 "타워 오브 판타지",
 "Tower of Fantasy",
-"https://tof.perfectworld.com/"
+"https://www.toweroffantasy-global.com/"
 ],
 "Legend of YMIR": [
 null,
@@ -317,7 +317,7 @@ null
 "로스트아크": [
 "로스트아크",
 "Lost Ark",
-"https://la.mail.ru"
+"https://lostark.game.onstove.com/Main"
 ],
 "젤다의 전설: 브레스 오브 더 와일드": [
 "젤다의 전설: 브레스 오브 더 와일드",
@@ -432,7 +432,7 @@ null
 "블루 아카이브": [
 "블루 아카이브",
 "Blue Archive",
-"https://bluearchive.jp/"
+"https://bluearchive.nexon.com/home"
 ],
 "에픽세븐": [
 "에픽세븐",
@@ -442,27 +442,27 @@ null
 "명일방주: 엔드필드": [
 "명일방주: 엔드필드",
 "Arknights: Endfield",
-"https://endfield.gryphline.com"
+"https://endfield.gryphline.com/ko-kr"
 ],
 "Wuthering Waves": [
 "명조: 워더링 웨이브",
 "Wuthering Waves",
-"https://mc.kurogame.com/"
+"https://wutheringwaves.kurogames.com/kr/"
 ],
 "명일방주": [
 "명일방주",
 "Arknights",
-"https://ak.hypergryph.com/"
+"https://www.arknights.kr/"
 ],
 "Zenless Zone Zero": [
 "젠레스 존 제로",
 "Zenless Zone Zero",
-"https://zenless.hoyoverse.com"
+"https://zenless.hoyoverse.com/ko-kr/"
 ],
 "승리의 여신: 니케": [
 "승리의 여신: 니케",
 "Goddess of Victory: Nikke",
-"https://nikke-en.com/"
+"https://nikke-kr.com/"
 ],
 "가디언 테일즈": [
 "가디언 테일즈",
@@ -477,7 +477,7 @@ null
 "프린세스 커넥트!": [
 "프린세스 커넥트!",
 "Princess Connect!",
-"https://lp.astrum.amebagames.com/"
+null
 ],
 "Half-Life: Alyx": [
 "하프라이프: 알릭스",
@@ -597,7 +597,7 @@ null
 "월드 오브 워크래프트": [
 "월드 오브 워크래프트",
 null,
-"https://worldofwarcraft.com/"
+"https://worldofwarcraft.blizzard.com/ko-kr/"
 ],
 "포털 2": [
 "포털 2",
@@ -637,7 +637,7 @@ null
 "검은사막": [
 "검은사막",
 "Black Desert",
-"https://www.naeu.playblackdesert.com/"
+"https://www.kr.playblackdesert.com/ko-KR/Main/Index"
 ],
 "슬레이 더 스파이어": [
 "슬레이 더 스파이어",
@@ -867,7 +867,7 @@ null,
 "전략적 팀 전투": [
 "전략적 팀 전투",
 "Teamfight Tactics",
-"https://teamfighttactics.leagueoflegends.com/"
+"https://teamfighttactics.leagueoflegends.com/ko-kr/"
 ],
 "리그 오브 레전드: 와일드 리프트": [
 "리그 오브 레전드: 와일드 리프트",
@@ -1387,7 +1387,7 @@ null
 "하스스톤": [
 "하스스톤",
 "Hearthstone",
-"https://playhearthstone.com/en-us/"
+"https://hearthstone.blizzard.com/ko-kr"
 ],
 "에이펙스 레전드": [
 "에이펙스 레전드",
@@ -1512,7 +1512,7 @@ null
 "리버스: 1999": [
 "리버스: 1999",
 "Reverse: 1999",
-"https://re.bluepoch.com/"
+"https://re1999.bluepoch.com/en/"
 ],
 "쁘띠플래닛": [
 "쁘띠플래닛",

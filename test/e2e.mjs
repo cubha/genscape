@@ -12,7 +12,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   assert.ok(await p.evaluate(() => document.getElementById('view').getBoundingClientRect().height > innerHeight * .9), '제목 화면에서 복도가 화면 전체에 깔리지 않음');
   if (out) await p.screenshot({ path: `${out}/${n}-0-title.png` });
   // 퀘스트 배너: 빠른 시험에서는 금세 지나가므로 뜨는 순간을 기록한다
-  await p.evaluate(() => { const b = document.getElementById('ban'); window.seen = []; new MutationObserver(() => { const k = b.querySelector('.k'); if (k) { const r = b.getBoundingClientRect(); seen.push([k.textContent, getComputedStyle(b).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth]); } }).observe(b, { childList: true }); });
+  await p.evaluate(() => { const b = document.getElementById('ban'); window.seen = []; new MutationObserver(() => { const k = b.querySelector('.k'); if (k) { const r = b.getBoundingClientRect(); seen.push([k.textContent, k.textContent !== '퀘스트 완료' || /^AI 추천 게임 \d+개( → \d+개| 그대로)$/.test(b.querySelector('.cut')?.textContent), getComputedStyle(b).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth]); } }).observe(b, { childList: true }); });
   const total = await p.textContent('#left'); await p.click('#go'); await p.click('#next'); await p.click('#next'); // 아무것도 고르지 않으면 원래 미로
   let steps = 0;
   for (; ; steps++) {
@@ -24,6 +24,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
     // 선택 판(명세 변경 2026-12-31): 여섯 개까지는 굴리지 않고 한 화면에 다 보인다. 그보다 많을 때만 안에서 굴리고 더 보기 단추가 뜬다. 판은 화면 밖으로 나가지 않는다
     assert.ok(await p.evaluate(() => { const o = document.getElementById('opts'), r = o.getBoundingClientRect(), rows = 6, over = o.children.length > rows; return r.bottom <= innerHeight && over === (o.scrollHeight > o.clientHeight + 1) && over === !document.getElementById('more').hidden && [...o.children].slice(0, rows).every(x => { const q = x.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && x.scrollHeight <= x.clientHeight + 1; }); }), '선택 판: 여섯 개까지 다 보이고 글이 칸 밖으로 넘치지 않는다');
     assert.ok(await p.evaluate(() => document.getElementById('bar').getBoundingClientRect().height > 0 && document.querySelectorAll('#prog .pg').length <= 2), '상태 띠의 살피는 항목은 둘까지');
+    assert.ok(await p.evaluate(() => { const R = e => e.getBoundingClientRect(), a = [...document.querySelectorAll('#prog p, #prog small')].map(R).filter(x => x.width), b = [...document.querySelectorAll('#path li')].map(R).filter(x => x.width); return a.every(x => x.right <= innerWidth * .6 && b.every(y => x.right <= y.left || x.left >= y.right || x.bottom <= y.top || x.top >= y.bottom)); }), '퀘스트 목록의 글이 걸어온 길과 겹침');
     const say = await p.textContent('#say'), m = say.match(/길동무 (둘|셋)이/);
     if (m) assert.equal(cnt, { 둘: 2, 셋: 3 }[m[1]], '길동무 수와 선택지 수');
     if (out) await p.screenshot({ path: `${out}/${n}-${steps + 1}.png` });
@@ -31,7 +32,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
     await bs.nth(k).click();
   }
   await p.waitForTimeout(600);
-  const seen = await p.evaluate(() => window.seen); assert.ok(seen.every(x => x[1]), '배너가 선택을 막거나 화면을 넘침'); for (const x of seen) banners.add(x[0]); assert.equal(await p.locator('#ban > *').count(), 0, '출구에서 배너가 남음');
+  const seen = await p.evaluate(() => window.seen); assert.ok(seen.every(x => x[1]), '완료 배너에 남은 게임 수의 변화가 없음'); assert.ok(seen.every(x => x[2]), '배너가 선택을 막거나 화면을 넘침'); for (const x of seen) banners.add(x[0]); assert.equal(await p.locator('#ban > *').count(), 0, '출구에서 배너가 남음');
   const name = await p.textContent('#top'), asks = await p.locator('.slide').first().locator('.ai li').count(), text = await p.innerText('#exit');
   const go = await p.$('.btn.go'), href = go && await go.getAttribute('href');
   console.log(n, '출구:', name, '| 추천한 AI', asks, '|', (await p.innerText('#read')).replace(/\n/g, ', '), '|', go ? await go.textContent() : '버튼 없음', href || '');
@@ -44,6 +45,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   assert.match(text, /출처: GenRank\.com/); assert.match(text, /순위가 아닙니다/); assert.doesNotMatch(text, /(^|\s)0시간/);
   if (go) { assert.match(href, /^https:\/\//); assert.ok(await go.evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), '나가는 버튼이 첫 화면 밖'); }
   assert.equal(await p.locator('#path li.now').count(), 0, '출구에서도 걸어온 길 끝이 빈 채'); assert.equal(await p.locator('#path li.out').count(), 1);
+  assert.ok(await p.$$eval('.slide', a => a.every(x => x.querySelector('.hero img')?.getAttribute('src'))), '표지 자리가 빔');
   assert.equal(await p.$$eval('img', x => x.filter(i => i.complete && !i.naturalWidth).length), 0, '깨진 그림'); // 아직 안 불러온 뒤쪽 카드 그림(lazy)은 깨진 것이 아니다
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '가로 넘침');
   assert.deepEqual(bad, [], '실패한 요청');
@@ -55,7 +57,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   assert.equal(await r.textContent('#top'), name); assert.equal(await r.locator('.slide').count(), 1); assert.equal(await r.locator('#read, .share').count(), 0); assert.ok(await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('again').getBoundingClientRect().bottom <= innerHeight), '공유 화면 넘침');
   if (out) await r.screenshot({ path: `${out}/${n}-shared.png` });
   await r.click('#again'); assert.ok(await r.isVisible('#title')); assert.equal(new URL(r.url()).search, ''); await r.close();
-  await p.click('#again'); await p.click('#next'); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), total); assert.equal(await p.textContent('#leftlab'), '남은 출구');
+  await p.click('#again'); await p.click('#next'); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.equal(await p.textContent('#left'), total); assert.equal(await p.textContent('#leftlab'), '남은 AI 추천 게임');
   await p.close();
 }
 // 들어가기 전에 고르기(명세 변경 2027-01-02, 질문 페이지 대신): 제목 → 어디서 → 어떤 게임 → 미로. 여러 개 고르고 되돌아가도 고른 것이 남는다

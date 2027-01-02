@@ -15,7 +15,7 @@
 ![갈림길](readme/fork.jpg)
 
 - "어떤 장르를 좋아하세요?"라고 묻지 않습니다. 쉴 자리, 집어 들 물건, 함께 갈 사람을 고릅니다.
-- 취향 하나를 살피는 일이 퀘스트 하나입니다. 완료하면 밝혀진 취향과 이어진 GenRank 질문이 나오고 남은 출구가 줄어듭니다.
+- 취향 하나를 살피는 일이 퀘스트 하나입니다. 완료하면 밝혀진 취향과 함께 남은 AI 추천 게임이 몇 개로 줄었는지 나옵니다.
 - 한 번의 선택으로 정하지 않습니다. 같은 취향을 다른 장면에서 두세 번 살핀 뒤 정합니다.
 - 출구에서는 고른 행동이 어떤 취향으로 읽혔는지 모두 보여 줍니다.
 
@@ -40,6 +40,7 @@ AI 6곳은 Claude, GPT, Gemini, 구글 AI 개요, 네이버 AI 탭, 네이버 AI
 
 ```bash
 bash tools/covers.sh                     # 게임 표지 받기(저장소에는 넣지 않았습니다)
+python3 tools/art.py                     # 스팀에 없는 게임의 표지 받기(Pillow 필요)
 python3 -m http.server 8948 --bind 127.0.0.1 -d public    # http://127.0.0.1:8948
 ```
 
@@ -66,6 +67,7 @@ python3 build.py                       # → public/data.js
 | `facts.json` | 스팀 평가 비율·평가 수·메타크리틱 점수. `steam.json`과 함께 받아 저장한 것입니다 |
 | `steam-ids.json` | `steam.json`에 있는 게임의 이름과 스팀 번호 |
 | `covers.json` | 취향 분류는 없지만 스팀에 있는 게임의 번호. 이름이 정확히 같은 것만 넣고 표지와 상점 링크에만 씁니다 |
+| `art.json` | 스팀에 없는 게임의 표지 주소. 표지를 못 구한 게임은 미로 출구 그림(`public/exit.jpg`, 이 게임의 화면)을 보여 줍니다 |
 | `tags.json` | 스팀 자료가 없는 게임의 장르·그래픽·길이·분위기 |
 
 이 과정을 시험·배포까지 묶은 것이 `tools/weekly.sh`이고, 매주 새 자료가 나오면 예약 작업이 돌립니다. 분류하지 않은 새 게임은 빼 두고 이름을 알려 줍니다. 시험이 하나라도 실패하면 배포하지 않습니다.
@@ -91,9 +93,9 @@ python3 build.py                       # → public/data.js
 | 용 | [Cethiel's Dragon 3D](https://opengameart.org/content/cethiels-dragon-3d), kooow | CC0 |
 | 3D 라이브러리 | [three.js](https://threejs.org) r188 | MIT |
 | 글꼴 | 고운바탕 | SIL OFL 1.1 |
-| 한글·영어 이름, 공식 사이트 | [Wikidata](https://www.wikidata.org) | CC0 |
+| 한글·영어 이름, 공식 사이트 | [Wikidata](https://www.wikidata.org). 다른 나라 주소이거나 닫힌 것은 직접 확인해 고침 | CC0 |
 | 장르·평가 | Steam, SteamSpy. 스팀에 없는 게임의 장르는 GenRank의 게임 설명과 AI 답을 읽고 직접 정리(`tags.json`) | 각 서비스 |
-| 게임 표지 | Steam | 저작권은 각 게임사에 있습니다 |
+| 게임 표지 | Steam, App Store, 각 공식 사이트, 위키백과 | 저작권은 각 게임사에 있습니다 |
 
 이용 조건 원문은 `public/m`, `public/f`, `public/v`의 `LICENSE`·`OFL` 파일에 있습니다.
 

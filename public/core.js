@@ -263,7 +263,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
     if (sure && ais.size === 1) return `최근 ${D.W.length}주 미로에 쓰인 질문 전체에서 추천한 AI: ${name([...ais][0])} 한 곳`;
     if (sure && ais.size === D.A.length - 1) return `최근 ${D.W.length}주 미로에 쓰인 질문 전체에서 추천하지 않은 AI: ${D.A.find((_, k) => !ais.has(k))} 한 곳`;
     const o = Object.keys(g[1]).map(Number).filter(x => x !== i).sort(byAI(g))[0];
-    if (o != null) return `다른 질문 “${QS[o]}”에서는 AI ${D.A.length}곳 ${D.A.length === g[1][o] ? '모두' : `중 ${g[1][o]}곳`} 추천`;
+    if (o != null) { const a = [...new Set(D.P[g[0]][o].map(x => name(x[0])))]; return `다른 질문 “${QS[o]}”에 추천한 AI ${a.length}곳: ${a.join(', ')}`; }
     return sure ? `최근 ${D.W.length}주 미로에 쓰인 질문 중 이 질문에서만 추천` : '';
   };
   const shown = x => label(x[0], SM[x[2]]?.[1], N[x[0]]);
@@ -271,19 +271,15 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
     Q, ALT, QS, total: R.length, say, fact,
     // 지금 살피는 항목: 한 번 답했지만 아직 정해지지 않은 것(점 n개 중 of개가 차면 정해진다)
     prog: s => Object.keys(s.votes).filter(q => askable(s, q)).map(q => ({ q, name: Q[q].name, n: s.votes[q].length, of: s.votes[q].length < 2 ? 2 : 3 })),
-    // 퀘스트: a에서 답 하나를 골라 b가 됐을 때 알릴 것. 처음 살피기 시작하면 { q }, 정해지면 { q, got: 읽은 취향, clue: 이어진 질문 }, 그 밖에는 null
+    // 퀘스트: a에서 답 하나를 골라 b가 됐을 때 알릴 것. 처음 살피기 시작하면 { q }, 정해지면 { q, got: 읽은 취향, from, to: 남은 게임 수의 변화 }, 그 밖에는 null
     quest(a, b) {
       const e = b.log.at(-1); if (e.meta) return null;
       if (b.asked.length === a.asked.length) return b.votes[e.q].length === 1 && askable(b, e.q) ? { q: e.q } : null;
-      const d = b.dec.at(-1), idx = /has|any/.test(d.kind) ? d.w.flatMap(k => Q[e.q].opts[k].idx || []) : [], no = alien(b);
-      const open = i => e.q !== 'bag' && !b.asked.includes('bag') && [0, 1, 2, 3, 4].some(k => devs(k).includes(i)); // 기기를 아직 모르면 기기를 정한 질문은 뒤로
-      const narrow = i => /MMORPG|수집형/.test(QS[i]); // 한 장르만 물은 질문도 뒤로
-      const n = i => b.left.filter(g => i in g[1]).length, best = idx.filter(i => !no(i) && n(i)).sort((x, y) => narrow(x) - narrow(y) || open(x) - open(y) || n(y) - n(x))[0];
-      return { q: e.q, got: tagOf(d), clue: best == null ? '' : QS[best] };
+      return { q: e.q, got: tagOf(b.dec.at(-1)), from: a.left.length, to: b.left.length };
     },
     scene: (s, q) => alt(s, q)?.[2] || q, // 이 판에서 세울 장면(소품) 이름
     where: WHERE, what: where => WHAT.filter(o => R.filter(g => enter(g, where, [o])).length > 5), // 출구가 다섯 이하면 미로가 바로 끝나므로 내놓지 않는다
-    // where, what: 들어가기 전에 고른 번호들(비어 있으면 모두). 고른 것 중 하나에라도 맞는 게임만 남고, 고른 항목은 다시 묻지 않는다
+    // where, what: 들어가기 전에 고른 번호들(비어 있으면 모두). 고른 것 중 하나에라도 맞는 게임만 남는다. 어떤 게임인지 골랐으면 그 목록에 있던 항목은 고르지 않은 것까지 다시 묻지 않는다
     start(where = [], what = []) {
       const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const os = WHAT.filter(o => what.includes(o.i)), a = where.flatMap(k => WHERE[k].idx), b = os.flatMap(o => o.idx), both = a.filter(i => b.includes(i));
@@ -293,7 +289,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
         t: list.map(o => o.reads).join(' · '), split: false, soft: false, src: 'ai' });
       return {
         left: where.length || os.length ? R.filter(g => enter(g, where, os)) : R,
-        asked: [...(where.length ? ['bag'] : []), ...qs], log: [], votes: {},
+        asked: [...(where.length ? ['bag'] : []), ...(os.length ? NEED : [])], log: [], votes: {},
         mine: both.length ? [both] : [a, b].filter(x => x.length),
         dec: [
           ...(where.length ? [said('bag', Q.bag.name, where, where.map(k => WHERE[k]))] : []),
@@ -339,7 +335,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       // 출구 하나: GenRank가 AI에게 물은 질문, 그 질문에 이 게임을 추천한 AI들의 기록, 스팀 평가
       const card = a => {
         const i = q ?? askOf(a, s), f = FA[a[2]], rs = D.P[a[0]][i];
-        return { key: a[0], name: shown(a), link: link(a[2] || CV[a[0]], N[a[0]], pc), appid: SM[a[2]] ? a[2] : CV[a[0]] || 0,
+        return { key: a[0], name: shown(a), link: link(a[2] || CV[a[0]], N[a[0]], pc), appid: SM[a[2]] ? a[2] : CV[a[0]] || 0, cover: SM[a[2]] ? a[2] : CV[a[0]] || (D.I || {})[a[0]] || 0, // 표지 파일 이름: 스팀 번호 또는 art.json에서 붙인 이름
           share: `?g=${encodeURIComponent(a[0])}&q=${D.SL[i]}`,
           ask: { q: QS[i], n: rs.length, of: D.A.length, on: onPath(a, s).length > 0, href: `https://www.genrank.com/ko-kr/q/${D.SL[i]}` },
           fact: fact(a, i), none: D.A.filter((_, k) => !rs.some(x => x[0] === k)),

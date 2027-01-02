@@ -25,7 +25,7 @@ function emblem(q, full) {
   svg.append(path); e.append(svg); return e;
 }
 
-// 왼쪽 목록: 진행 중인 것과 방금 끝난 것 하나. on = core의 prog, done = { q, got, n }, fresh = 방금 바뀐 항목
+// 왼쪽 목록: 진행 중인 것과 방금 끝난 것 하나. on = core의 prog, done = { q, got }, fresh = 방금 바뀐 항목
 export function drawList(box, on, done, fresh) {
   const rows = on.map(x => {
     const row = el('div', fresh === x.q ? 'pg in' : 'pg'), side = el('div'), slots = el('span', 'sl');
@@ -37,12 +37,12 @@ export function drawList(box, on, done, fresh) {
   });
   if (done) {
     const row = el('div', fresh === done.q ? 'qd in' : 'qd'), side = el('div');
-    side.append(el('p', '', done.got), el('small', '', `완료한 퀘스트 ${done.n}`)); row.append(emblem(done.q, true), side); rows.push(row);
+    side.append(el('p', '', done.got)); row.append(emblem(done.q, true), side); rows.push(row);
   }
   box.replaceChildren(...rows);
 }
 
-// 가운데 배너. ev = { q, got?, clue? }: got이 있으면 완료. ms(시간)를 받아 기다리는 함수를 넘겨받는다
+// 가운데 배너. ev = { q, got?, from?, to? }: got이 있으면 완료. ms(시간)를 받아 기다리는 함수를 넘겨받는다
 let turn = 0;
 export async function banner(box, ev, sleep) {
   const me = ++turn, done = ev.got != null, line = el('div', 'ln'), wash = el('div', 'wash');
@@ -50,8 +50,8 @@ export async function banner(box, ev, sleep) {
   if (done) { const ray = el('div', 'ray'); for (let k = 0; k < 12; k++) { const i = el('i'); i.style.setProperty('--i', k); ray.append(i); } box.append(ray); }
   box.append(line, el('div', 'k up', done ? '퀘스트 완료' : '새 퀘스트'), el('div', 't up', QUESTS[ev.q][0]));
   if (done) box.append(el('div', 'got up2', `밝혀진 취향: ${ev.got}`));
-  if (ev.clue) { const c = el('div', 'clue up3'); c.append(el('small', '', '이어진 GenRank 질문'), `“${ev.clue}”`); box.append(c); }
-  await sleep(done ? (ev.clue ? 3800 : 2900) : 1900); if (me !== turn) return;
+  if (done) box.append(el('div', 'cut up3', ev.to < ev.from ? `AI 추천 게임 ${ev.from}개 → ${ev.to}개` : `AI 추천 게임 ${ev.to}개 그대로`));
+  await sleep(done ? 3200 : 1900); if (me !== turn) return;
   box.classList.add('out'); await sleep(430); if (me === turn) clearBanner(box);
 }
 export function clearBanner(box) { turn++; box.replaceChildren(); box.className = ''; }
