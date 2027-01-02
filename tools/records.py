@@ -61,6 +61,7 @@ HELD = set()  # 표에 없어 이번에 빼 둔 이름
 SKIP = set('''플레이스테이션2|게임보이|슈퍼 패미컴|PS1|PS4|GBA|닌텐도 64|플레이스테이션 5|메타 퀘스트3|Quest 3S|PS VR2|Meta Quest series|PS VR|Meta Quest 2|Nintendo Switch|Xbox|Xbox 360|Wii|Steam|퀘스트|Edmund McMillen|Tyler Glaiel|Xbox Game Pass|PlayStation (콘솔 시리즈)|닌텐도 DS|탱글 버블검|PadConsole|프로젝트 문|원격 플레이 투게더|The Matrix|꼬치의 달인|햄버거 타이쿤|그랩 더 마이크|스플렌더|다빈치 코드|흑백 해로|벽바둑'''.split('|'))
 # 이름만 다른 같은 게임(지금 이름=남길 이름). 스팀 번호나 names.json 정보가 있는 쪽을 남긴다. AI 추천이 둘로 나뉘지 않게 하나로 모은다. 새 주를 받으면 새로 갈라진 이름을 여기서 확인한다
 SAME = dict(l.split('=') for l in '''갓 오브 워 (2018)=갓 오브 워
+라스트 오브 어스=더 라스트 오브 어스 파트 1
 고스트 오브 쓰시마=Ghost of Tsushima
 고스트 오브 쓰시마: 디렉터스 컷=Ghost of Tsushima
 젤다의 전설 시리즈=젤다의 전설

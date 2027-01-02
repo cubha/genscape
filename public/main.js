@@ -1,5 +1,6 @@
 import { G, D, N, F as FA } from './data.js';
-import { makeFlow, turnOf, mapPoints, noun, span } from './core.js';
+import { makeFlow, turnOf, mapPoints, noun, span, tagOf } from './core.js';
+import { banner, clearBanner, drawList } from './quest.js';
 import { createScene } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -39,7 +40,7 @@ function start() {
   s = F.start(...chosen); turns = [];
   $('ask').hidden = true; $('picks').replaceChildren(); $('exit').replaceChildren(); $('game').classList.remove('done'); $('game').classList.add('play'); $('leftlab').textContent = '남은 출구';
   $('talk').hidden = false; $('bar').hidden = false; $('left').textContent = s.left.length;
-  scene.stop(); scene.S.flash = 1; scene.S.lift = matchMedia('(max-width:640px)').matches ? .3 : .26; drawBar(); turn(); // 아래를 대사가 덮는 만큼 장면을 올려 잡는다
+  scene.stop(); scene.S.flash = 1; scene.S.lift = matchMedia('(max-width:640px)').matches ? .3 : .26; clearBanner($('ban')); drawBar(); quests(); turn(); // 아래를 대사가 덮는 만큼 장면을 올려 잡는다
 }
 
 async function type(text) {
@@ -68,6 +69,7 @@ async function turn() {
   $('hud').textContent = `갈림길 ${s.log.length + 1}`;
   document.documentElement.style.setProperty('--tint', scene.tint(s.log.length));
   scene.S.lift = Math.min(.5, Math.max(.26, ($('box').offsetHeight + 56) / innerHeight)); // 대사 창이 덮는 만큼 장면을 올려 잡는다
+  placeBanner();
   await scene.enter(F.scene(s, q), live.length, s.log.length, live.map(o => o.i));
   await type(F.say(s, q));
   live.forEach((o, d) => {
@@ -83,10 +85,23 @@ async function turn() {
 async function pick(q, i, door, n, btn) {
   if (busy) return; busy = true;
   for (const b of $('opts').children) b.disabled = true; btn.classList.add('on');
-  const before = s.left.length; s = F.choose(s, q, i); turns.push(turnOf(door, n));
+  const old = s; s = F.choose(s, q, i); turns.push(turnOf(door, n));
   await scene.leave(door, i);
-  count(before, s.left.length); drawBar(true);
+  count(old.left.length, s.left.length); drawBar(true);
+  const ev = F.quest(old, s);
+  if (ev) banner($('ban'), ev, sleep).then(() => quests(ev.q)); else quests(); // 배너가 목록으로 들어간 뒤에 목록을 바꾼다. 걷기와 선택은 기다리지 않는다
   turn();
+}
+
+// 왼쪽 목록: 살피는 중인 퀘스트 둘까지와 방금 끝난 것 하나
+function quests(fresh) {
+  const d = s.dec.at(-1);
+  drawList($('prog'), F.prog(s).slice(-2), d && { q: d.q, got: tagOf(d), n: s.dec.length }, fresh);
+}
+// 배너는 대사와 겹치지 않는 가장 낮은 자리에 둔다
+function placeBanner() {
+  const b = $('ban'), small = matchMedia('(max-width:640px)').matches;
+  b.style.top = Math.max(small ? 92 : 24, Math.min(small ? 176 : 150, innerHeight - $('box').offsetHeight - (small ? 50 : 70) - b.offsetHeight)) + 'px';
 }
 
 function count(from, to) { // 남은 출구가 줄어드는 것을 보여 준다
@@ -99,8 +114,6 @@ function drawBar(grow, done) {
   // 걸어온 길: 고른 글이 그대로 남는다. 끝은 지금 자리(걷는 중) 또는 출구
   const li = (cls, text) => { const e = el('li', cls); e.append(el('i'), el('span', '', text)); e.title = text; return e; };
   $('path').replaceChildren(...s.log.map(l => li('', noun(l.label))), done ? li('out', '출구') : li('now', '현재'));
-  // 살피는 항목: 한 번 답하면 점 하나가 차고, 다 차면 남은 출구가 준다
-  $('prog').replaceChildren(...(done ? [] : F.prog(s).slice(-2)).map(x => { const e = el('span', 'pg'); e.append(el('span', '', x.name)); for (let k = 0; k < x.of; k++) e.append(el('i', k < x.n ? 'f' : '')); e.setAttribute('aria-label', `${x.name}: ${x.of}회 중 ${x.n}회 응답`); return e; }));
   // 지도: 입구는 늘 아래 가운데, 한 걸음의 길이는 고정(걸음마다 다시 맞추지 않는다)
   const cv = $('map'), c = cv.getContext('2d'), pts = mapPoints(turns), dy = (cv.height - 48) / Math.max(9, pts.length - 1), dx = Math.min(dy * 1.5, (cv.width / 2 - 24) / Math.max(1, ...pts.map(p => Math.abs(p[0]))));
   const X = p => cv.width / 2 + p[0] * dx, Y = p => cv.height - 24 + p[1] * dy, t0 = performance.now();
@@ -124,7 +137,7 @@ async function finish(walked) { // walked: 출구 표지에서 이미 나가기�
     await new Promise(r => b.onclick = r); busy = true; b.disabled = true; b.classList.add('on');
   } else await sleep(500);
   await scene.leave(0);
-  $('talk').hidden = true; scene.S.lift = 0; $('game').classList.add('done'); $('game').classList.remove('play');
+  $('talk').hidden = true; clearBanner($('ban')); scene.S.lift = 0; $('game').classList.add('done'); $('game').classList.remove('play');
   $('leftlab').textContent = '최종 출구'; drawBar(false, true);
   scene.idle(s.log.length + 1); scene.S.flash = 1; scene.flashOut(1400);
   showExit(F.result(s)); busy = false;
@@ -182,13 +195,10 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
   card.append(deck);
   // 고른 길: 읽은 취향과 그렇게 읽힌 답. 반대로 고른 답은 흐리게 따로 둔다
   if (!shared) {
-  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '선택 기록')), add(need, el('ol'))), short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
+  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '선택 기록')), add(need, el('ol'))); list.id = 'read';
   for (const x of r.reads) {
     const li = add(list, el('li', x.kind === 'has' ? '' : 'soft'));
-    add(li, el('b', 'tag',
-      x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 중 하나 이상`
-        : x.kind === 'free' ? `${x.name} ${x.mixed ? '다양' : '무관'}`
-        : x.kind === 'not' ? `${x.tags.join(' · ')} 제외` : x.tags.join(' · ')));
+    add(li, el('b', 'tag', tagOf(x)));
     const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', noun(t)))); x.against.forEach(t => pk.append(el('span', 'off', `반대 선택: ${noun(t)}`)));
   }
   if (r.loose.length) {

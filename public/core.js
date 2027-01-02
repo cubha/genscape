@@ -35,6 +35,12 @@ export function link(appid, w = [], pc = true) { // pc: 기기 조건에 PC가 �
   return appid ? { href: `https://store.steampowered.com/app/${appid}`, text: pc ? '스팀에서 보기' : '스팀에서 보기 (PC판)' } : null;
 }
 
+// 읽은 취향 한 줄(결과 화면의 선택 기록, 미로의 퀘스트 완료)
+const short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, '');
+export const tagOf = x => x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 중 하나 이상`
+  : x.kind === 'free' ? `${x.name} ${x.mixed ? '다양' : '무관'}`
+  : x.kind === 'not' ? `${x.tags.join(' · ')} 제외` : x.tags.join(' · ');
+
 // rnd(0~1 난수)를 주면 갈림길 순서가 판마다 달라진다. 없으면 늘 같은 순서(시험용)
 export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   const CV = D.C || {}; // 취향 자료는 없지만 스팀에 있는 게임의 번호: 표지와 상점 링크에만 쓴다
@@ -265,6 +271,16 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
     Q, ALT, QS, total: R.length, say, fact,
     // 지금 살피는 항목: 한 번 답했지만 아직 정해지지 않은 것(점 n개 중 of개가 차면 정해진다)
     prog: s => Object.keys(s.votes).filter(q => askable(s, q)).map(q => ({ q, name: Q[q].name, n: s.votes[q].length, of: s.votes[q].length < 2 ? 2 : 3 })),
+    // 퀘스트: a에서 답 하나를 골라 b가 됐을 때 알릴 것. 처음 살피기 시작하면 { q }, 정해지면 { q, got: 읽은 취향, clue: 이어진 질문 }, 그 밖에는 null
+    quest(a, b) {
+      const e = b.log.at(-1); if (e.meta) return null;
+      if (b.asked.length === a.asked.length) return b.votes[e.q].length === 1 && askable(b, e.q) ? { q: e.q } : null;
+      const d = b.dec.at(-1), idx = /has|any/.test(d.kind) ? d.w.flatMap(k => Q[e.q].opts[k].idx || []) : [], no = alien(b);
+      const open = i => e.q !== 'bag' && !b.asked.includes('bag') && [0, 1, 2, 3, 4].some(k => devs(k).includes(i)); // 기기를 아직 모르면 기기를 정한 질문은 뒤로
+      const narrow = i => /MMORPG|수집형/.test(QS[i]); // 한 장르만 물은 질문도 뒤로
+      const n = i => b.left.filter(g => i in g[1]).length, best = idx.filter(i => !no(i) && n(i)).sort((x, y) => narrow(x) - narrow(y) || open(x) - open(y) || n(y) - n(x))[0];
+      return { q: e.q, got: tagOf(d), clue: best == null ? '' : QS[best] };
+    },
     scene: (s, q) => alt(s, q)?.[2] || q, // 이 판에서 세울 장면(소품) 이름
     where: WHERE, what: where => WHAT.filter(o => R.filter(g => enter(g, where, [o])).length > 5), // 출구가 다섯 이하면 미로가 바로 끝나므로 내놓지 않는다
     // where, what: 들어가기 전에 고른 번호들(비어 있으면 모두). 고른 것 중 하나에라도 맞는 게임만 남고, 고른 항목은 다시 묻지 않는다

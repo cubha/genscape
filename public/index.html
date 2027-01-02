@@ -38,10 +38,47 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lab{font-size:12px;letter-spacing:.14em;color:var(--dim);margin-top:8px}
 #left{display:inline-block;font:700 46px/1 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums;transform-origin:left center}
 #left.tick{animation:tick .6s}
-/* 살피는 항목: 이름과 점. 점이 다 차면 남은 출구가 준다 */
-#prog{display:grid;gap:4px;margin-top:8px;min-height:18px}
-.pg{display:flex;align-items:center;gap:5px;width:max-content;padding:1px 7px 1px 5px;margin-left:-5px;background:#05060cb3;font-size:12px;color:var(--dim);animation:slide .4s both}.pg span{margin-right:3px}
-.pg i{width:9px;height:9px;rotate:45deg;border:1px solid var(--gold);background:#05060c99}.pg i.f{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+/* 문장(엠블럼): 마름모 놋쇠 판 + 항목 그림 */
+.em{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px}
+.em::before,.em::after{content:"";position:absolute;inset:14%;rotate:45deg}
+.em::before{background:linear-gradient(135deg,#f6d27c,#7d5b26);box-shadow:0 2px 6px #000}
+.em::after{inset:20%;background:linear-gradient(135deg,#3a2a20,#140d0a)}
+.em svg{position:relative;z-index:1;width:48%;height:48%;fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.em.full::after{background:linear-gradient(135deg,#ffe9a8,#c8963a)}.em.full svg{stroke:#2a1a08}
+.sl{display:flex;gap:9px;padding:2px 4px}
+.sl i{width:10px;height:10px;rotate:45deg;border:1.5px solid var(--gold);background:#05060c99}
+.sl i.f{background:#f2b84b;box-shadow:0 0 8px #f2b84b}
+.sl i.new{animation:gem .6s both}
+@keyframes gem{0%{transform:scale(3.2);opacity:0}60%{transform:scale(.8);opacity:1}}
+/* 퀘스트 배너: 걷는 동안 가운데에 떴다가 왼쪽 목록으로 들어간다 */
+#ban{position:absolute;left:0;right:0;top:150px;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;pointer-events:none;text-align:center;text-shadow:0 2px 4px #000,0 0 18px #000}
+#ban:empty{display:none}
+#ban .wash{position:absolute;inset:-60px 0;z-index:-1;background:linear-gradient(90deg,transparent,#060403d9 24%,#060403e6 50%,#060403d9 76%,transparent);-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);animation:wash .5s both}
+@keyframes wash{from{transform:scaleY(0)}}
+#ban .k{font-weight:700;font-size:15px;letter-spacing:.3em;text-indent:.3em;color:var(--gold)}
+#ban .t{font:700 52px/1.25 var(--serif);color:#fff3c8}
+.ln{display:flex;align-items:center;gap:14px;width:520px;max-width:84%;animation:ln .7s .1s both}
+.ln::before,.ln::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#cba660)}.ln::after{scale:-1 1}
+@keyframes ln{from{width:0;opacity:0}}
+#ban .em{width:88px;height:88px}
+#ban.s .em{width:58px;height:58px}#ban.s .t{font-size:40px}
+#ban .up{animation:up .5s .25s both}#ban .up2{animation:up .5s .6s both}#ban .up3{animation:up .5s .95s both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+#ban .em.full{animation:slam .55s both}
+@keyframes slam{0%{transform:scale(2.6);opacity:0}65%{transform:scale(.92);opacity:1}}
+#ban .ray{position:absolute;left:50%;top:44px;width:0;height:0}
+#ban .ray i{position:absolute;left:-1.5px;top:-150px;width:3px;height:92px;background:linear-gradient(transparent,#ffe9a8);transform-origin:50% 150px;rotate:calc(var(--i)*30deg);animation:ray .9s .3s both}
+@keyframes ray{0%{opacity:0;scale:1 .2}40%{opacity:1}100%{opacity:0;scale:1 1.25}}
+#ban .got{font:700 23px/1.5 var(--serif);color:#f2b84b}
+#ban .clue{margin-top:6px;font:700 20px/1.45 var(--serif);color:#fff}
+#ban .clue small{display:block;font:400 13px/1.6 var(--sans);letter-spacing:.06em;color:var(--dim)}
+#ban.out{animation:bout .45s both}
+@keyframes bout{to{opacity:0;transform:translate(-36%,-30px) scale(.35)}}
+/* 왼쪽 퀘스트 목록 */
+#prog{display:grid;gap:6px;width:300px;margin-top:12px}
+.pg,.qd{display:flex;align-items:center;gap:10px}.pg p,.qd p{margin:0;font:700 17px/1.25 var(--serif);color:#fff3c8}.qd p{color:#f2b84b}.qd>div{min-width:0}.qd p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ban .got{text-wrap:balance}
+.pg small,.qd small{display:block;font-size:12px;line-height:1.4;color:var(--dim)}
+.in{animation:qin .5s both}@keyframes qin{from{opacity:0;transform:translateX(-26px)}}
 @keyframes tick{30%{transform:scale(1.25);color:var(--gold)}}
 .log{display:grid;justify-items:end;gap:8px;min-width:0}
 #map{width:150px;height:96px;background:#05060c99;border:1px solid #e2c27566;outline:1px solid #0009;outline-offset:2px}
@@ -154,6 +191,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   #left{font-size:34px}.lab{margin-top:4px}
   #map{width:104px;height:66px}.leg{display:none}
   #path{max-width:150px}#path li{display:none}#path li:nth-last-child(-n+2){display:flex}
+  #prog{width:200px;margin-top:8px;gap:3px}.pg p,.qd p{font-size:15px}.pg small,.qd small{font-size:11px}.em{width:28px;height:28px}
+  #game:has(#ban .wash) #prog{opacity:0}
+  #ban{top:176px}#ban .t{font-size:34px}#ban.s .t{font-size:30px}#ban .em,#ban.s .em{width:60px;height:60px}#ban .ray{top:30px}#ban .ray i{top:-116px;height:70px;transform-origin:50% 116px}#ban .got{font-size:18px}#ban .clue{font-size:16px;padding:0 24px}
   #talk{padding:56px 10px 12px}
   #box{gap:10px}
   #say{font-size:20px}
@@ -168,6 +208,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   #read{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 }
 @media (max-width:380px){#exit .btn{padding:4px 5px;font-size:14px}#exit .row{gap:6px}}
+@media (max-width:640px) and (max-height:700px){#ban .em,#ban.s .em{width:46px;height:46px}#ban .ray{top:23px}#ban .t,#ban.s .t{font-size:26px}}
+@media (min-width:641px) and (max-height:700px){#ban .em{width:60px;height:60px}#ban .ray{top:30px}#ban .t{font-size:36px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -176,13 +218,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="view">
     <canvas id="cv" aria-hidden="true"></canvas>
     <header id="bar" hidden>
-      <div class="stat"><span id="hud">갈림길 1</span><span class="lab" id="leftlab">남은 출구</span><b id="left">453</b><span id="prog" aria-live="polite"></span></div>
+      <div class="stat"><span id="hud">갈림길 1</span><span class="lab" id="leftlab">남은 출구</span><b id="left">452</b><div id="prog"></div></div>
       <div class="log">
         <canvas id="map" width="300" height="192" role="img" aria-label="걸어온 길 지도"></canvas>
         <span class="leg" aria-hidden="true"><i></i>입구<i class="dot"></i>현재</span>
         <ol id="path" aria-label="걸어온 길"></ol>
       </div>
     </header>
+    <div id="ban" aria-live="polite"></div>
     <section id="talk" hidden>
       <div id="box"><p id="say" aria-live="polite"></p><div id="optw"><div id="opts"></div><button id="more" type="button" aria-label="아래에 선택지가 더 있습니다. 눌러서 내리기" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
     </section>

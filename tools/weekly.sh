@@ -27,7 +27,7 @@ python3 tools/records.py "$W"; NEW=$(n)
 python3 build.py
 bash verify.sh > data/weekly-verify.log 2>&1 || { tail -15 data/weekly-verify.log; false; }
 if [ -n "${DRY:-}" ]; then say "시험 통과(DRY): 되돌린다"; undo; exit 0; fi
-same() { local f; for f in index.html data.js core.js main.js; do curl -fsSL "$SITE/$f" | cmp -s - "public/$f" || return 1; done; }
+same() { local f; for f in index.html data.js core.js main.js quest.js scene.js; do curl -fsSL "$SITE/$f" | cmp -s - "public/$f" || return 1; done; }
 ok=; for _ in 1 2 3; do (cd public && vercel deploy --prod --yes >/dev/null 2>&1) || true; sleep 20; if same; then ok=1; break; fi; done
 [ -n "$ok" ] || { say "배포본이 다르다"; false; }
 trap 'say "배포는 됐지만 커밋이나 푸시를 못 했다"' ERR

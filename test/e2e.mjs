@@ -2,7 +2,7 @@
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright-core'); // playwright-core가 다른 곳에 있으면 PLAYWRIGHT에 그 경로
 import assert from 'node:assert/strict';
 const base = process.argv[2] || 'http://127.0.0.1:8942/', out = process.argv[3];
-const b = await chromium.launch(), errs = [];
+const b = await chromium.launch(), errs = [], banners = new Set();
 // [폭, 높이, 이름, 첫 갈림길에서 고를 번호, 그 뒤 고를 번호(-1 = 마지막)]
 for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3, 0], [390, 640, 'n', 0, -1], [1280, 800, 'e', 5, -1]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
@@ -11,6 +11,8 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   await p.goto(base + '?fast'); await p.waitForTimeout(300);
   assert.ok(await p.evaluate(() => document.getElementById('view').getBoundingClientRect().height > innerHeight * .9), '제목 화면에서 복도가 화면 전체에 깔리지 않음');
   if (out) await p.screenshot({ path: `${out}/${n}-0-title.png` });
+  // 퀘스트 배너: 빠른 시험에서는 금세 지나가므로 뜨는 순간을 기록한다
+  await p.evaluate(() => { const b = document.getElementById('ban'); window.seen = []; new MutationObserver(() => { const k = b.querySelector('.k'); if (k) { const r = b.getBoundingClientRect(); seen.push([k.textContent, getComputedStyle(b).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth]); } }).observe(b, { childList: true }); });
   const total = await p.textContent('#left'); await p.click('#go'); await p.click('#next'); await p.click('#next'); // 아무것도 고르지 않으면 원래 미로
   let steps = 0;
   for (; ; steps++) {
@@ -29,6 +31,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
     await bs.nth(k).click();
   }
   await p.waitForTimeout(600);
+  const seen = await p.evaluate(() => window.seen); assert.ok(seen.every(x => x[1]), '배너가 선택을 막거나 화면을 넘침'); for (const x of seen) banners.add(x[0]); assert.equal(await p.locator('#ban > *').count(), 0, '출구에서 배너가 남음');
   const name = await p.textContent('#top'), asks = await p.locator('.slide').first().locator('.ai li').count(), text = await p.innerText('#exit');
   const go = await p.$('.btn.go'), href = go && await go.getAttribute('href');
   console.log(n, '출구:', name, '| 추천한 AI', asks, '|', (await p.innerText('#read')).replace(/\n/g, ', '), '|', go ? await go.textContent() : '버튼 없음', href || '');
@@ -80,4 +83,4 @@ for (const [w, h] of [[1280, 800], [390, 640]]) {
 const p = await b.newPage(); // 없는 주소: 정적 서버에 따라 404 처리는 다르므로 파일만 확인
 assert.equal((await p.goto(base + 'robots.txt')).status(), 200); assert.equal((await p.goto(base + 'og.png')).status(), 200);
 assert.match(await (await p.goto(base + '404.html')).text(), /미로 입구로 가기/);
-assert.deepEqual(errs, [], '콘솔 오류'); await b.close(); console.log('브라우저 시험 통과');
+assert.deepEqual([...banners].sort(), ['새 퀘스트', '퀘스트 완료'], '퀘스트 시작·완료 배너'); assert.deepEqual(errs, [], '콘솔 오류'); await b.close(); console.log('브라우저 시험 통과');

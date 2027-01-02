@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { G, D, N, F as FA } from '../public/data.js';
-import { makeFlow, turnOf, mapPoints, label, link, josa, noun, span } from '../public/core.js';
+import { makeFlow, turnOf, mapPoints, label, link, josa, noun, span, tagOf } from '../public/core.js';
+
+import { QUESTS } from '../public/quest.js';
 
 const F = makeFlow(G, D, {}, undefined, FA);
 // 그 항목에서 Q의 그 선택지에 손을 들어 주는 답을 고른다(장면마다 선택지가 달라도 뜻으로 고른다)
@@ -279,6 +281,18 @@ test('상태 띠: 한 번 답한 항목은 점 하나가 차고, 정해지면 �
   assert.deepEqual(F.prog(F.start()), []); assert.deepEqual(F.prog(a), [{ q: 'bag', name: '기기', n: 1, of: 2 }]);
   assert.deepEqual(F.prog(pick(a, 'bag', '책상 위 컴퓨터를 챙긴다')), []);
   const b = say(a, 'bag', '걸으면서 꺼내 든다'); assert.deepEqual(F.prog(b), [{ q: 'bag', name: '기기', n: 2, of: 3 }]);
+});
+
+test('퀘스트: 처음 답하면 시작, 정해지면 완료와 이어진 질문, 갈리면 알리지 않는다', () => {
+  const o = F.start(), a = pick(o, 'who', '같이 가자고 부른다'), b = pick(a, 'who', '같이 가자고 부른다');
+  assert.deepEqual(F.quest(o, a), { q: 'who' }); const e = F.quest(a, b); assert.equal(e.q, 'who'); assert.equal(e.got, '여럿이 하는 게임');
+  assert.ok(D.QS.includes(e.clue)); assert.doesNotMatch(e.clue, /MMORPG/); // 한 장르만 물은 질문은 피한다
+  const w = pick(o, 'want', '모두가 다녀갔다는 이름난 문으로 간다'); assert.doesNotMatch(F.quest(w, pick(w, 'want', '모두가 다녀갔다는 이름난 문으로 간다')).clue, /PC|모바일|콘솔|VR/); // 기기를 모르면 기기를 정한 질문은 피한다
+  const t = pick(pick(twice(o, 'bag', '책상 위 컴퓨터를 챙긴다'), 'who', '같이 가자고 부른다'), 'who', '같이 가자고 부른다'); assert.doesNotMatch(F.quest(a, t).clue, /모바일|콘솔|VR/);
+  const f = pick(o, 'fight', '총을 집어 든다'), g = pick(f, 'fight', '총을 집어 든다'); assert.deepEqual(F.quest(f, g), { q: 'fight', got: '슈팅', clue: '' }); // 스팀 분류로 읽은 취향에는 질문이 없다
+  const m = pick(o, 'bag', '책상 위 컴퓨터를 챙긴다'); assert.equal(F.quest(m, say(m, 'bag', '걸으면서 꺼내 든다')), null);
+  for (let k = 0; k < 300; k++) { let p = null; roam(k, (R, s) => { if (p) { const q = R.quest(p, s); assert.equal(!!q?.got, s.asked.length > p.asked.length); if (q) assert.ok(QUESTS[q.q], q.q); if (q?.clue) assert.ok(s.left.some(g => D.QS.indexOf(q.clue) in g[1])); } p = s; }); }
+  assert.ok([...Object.keys(F.Q).filter(q => q !== 'sign'), 'what'].every(q => QUESTS[q]?.length === 2));
 });
 
 test('선택지와 읽는 뜻: 억지 연결을 뗀다', () => {
