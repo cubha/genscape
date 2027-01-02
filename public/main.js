@@ -1,5 +1,5 @@
 import { G, D, N, F as FA } from './data.js';
-import { makeFlow, turnOf, mapPoints, josa, span } from './core.js';
+import { makeFlow, turnOf, mapPoints, noun, span } from './core.js';
 import { createScene } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -28,7 +28,7 @@ function ask(step) {
     return b;
   }));
   $('back').hidden = !step; $('back').onclick = () => ask(0);
-  $('next').textContent = step ? '이대로 들어간다' : '다음'; $('next').onclick = step ? start : () => ask(1);
+  $('next').textContent = step ? '미로 입장' : '다음'; $('next').onclick = step ? start : () => ask(1);
   $('askq').focus();
 }
 
@@ -90,9 +90,9 @@ function count(from, to) { // 남은 출구가 줄어드는 것을 보여 준다
 function drawBar(grow, done) {
   // 걸어온 길: 고른 글이 그대로 남는다. 끝은 지금 자리(걷는 중) 또는 출구
   const li = (cls, text) => { const e = el('li', cls); e.append(el('i'), el('span', '', text)); e.title = text; return e; };
-  $('path').replaceChildren(...s.log.map(l => li('', l.label)), done ? li('out', '출구') : li('now', '지금'));
+  $('path').replaceChildren(...s.log.map(l => li('', noun(l.label))), done ? li('out', '출구') : li('now', '현재'));
   // 살피는 항목: 한 번 답하면 점 하나가 차고, 다 차면 남은 출구가 준다
-  $('prog').replaceChildren(...(done ? [] : F.prog(s).slice(-2)).map(x => { const e = el('span', 'pg'); e.append(el('span', '', x.name)); for (let k = 0; k < x.of; k++) e.append(el('i', k < x.n ? 'f' : '')); e.setAttribute('aria-label', `${x.name}: ${x.of}번 중 ${x.n}번 답함`); return e; }));
+  $('prog').replaceChildren(...(done ? [] : F.prog(s).slice(-2)).map(x => { const e = el('span', 'pg'); e.append(el('span', '', x.name)); for (let k = 0; k < x.of; k++) e.append(el('i', k < x.n ? 'f' : '')); e.setAttribute('aria-label', `${x.name}: ${x.of}회 중 ${x.n}회 응답`); return e; }));
   // 지도: 입구는 늘 아래 가운데, 한 걸음의 길이는 고정(걸음마다 다시 맞추지 않는다)
   const cv = $('map'), c = cv.getContext('2d'), pts = mapPoints(turns), dy = (cv.height - 48) / Math.max(9, pts.length - 1), dx = Math.min(dy * 1.5, (cv.width / 2 - 24) / Math.max(1, ...pts.map(p => Math.abs(p[0]))));
   const X = p => cv.width / 2 + p[0] * dx, Y = p => cv.height - 24 + p[1] * dy, t0 = performance.now();
@@ -117,7 +117,7 @@ async function finish(walked) { // walked: 출구 표지에서 이미 나가기�
   } else await sleep(500);
   await scene.leave(0);
   $('talk').hidden = true; scene.S.lift = 0; $('game').classList.add('done'); $('game').classList.remove('play');
-  $('leftlab').textContent = '끝까지 남은 출구'; drawBar(false, true);
+  $('leftlab').textContent = '최종 출구'; drawBar(false, true);
   scene.idle(s.log.length + 1); scene.S.flash = 1; scene.flashOut(1400);
   showExit(F.result(s)); busy = false;
 }
@@ -130,20 +130,20 @@ function showExit(r) {
   const card = el('div', 'card'), deck = el('div', 'deck'), weeks = span(D.W), all = [r, ...r.others];
   const slides = all.map((x, i) => {
     const sl = add(deck, el('section', 'slide')), hd = add(sl, el('header')); sl.setAttribute('aria-label', `출구 ${i + 1} / ${all.length}`);
-    hd.append(el('p', '', x.ask.on ? 'GenRank가 AI에게 물었습니다' : 'GenRank가 AI에게 물은 질문 중 하나입니다'), el('h2', '', `“${x.ask.q}”`), el('strong', '', `AI ${x.ask.of}곳 ${x.ask.n === x.ask.of ? '모두' : `중 ${x.ask.n}곳이`} 이렇게 대답했습니다`));
+    hd.append(el('p', '', x.ask.on ? '선택과 일치하는 GenRank 질문' : 'GenRank 질문'), el('h2', '', `“${x.ask.q}”`), el('strong', '', `AI ${x.ask.of}곳 ${x.ask.n === x.ask.of ? '모두' : `중 ${x.ask.n}곳`} 추천`));
     // 왼쪽 판: 게임
     const hero = add(sl, el('div', 'hero pl'));
     if (x.appid) { const img = add(hero, el('img')); img.src = `c/${x.appid}.jpg`; img.alt = ''; if (i) img.loading = 'lazy'; }
     const [, ko, en] = x.name.match(/^(.*[가-힣].*?) \(([A-Za-z0-9].*)\)$/) || [0, x.name], name = add(hero, el('h3', 'name', ko)); if (en) name.append(' ', el('small', '', en)); if (!i) name.id = 'top';
     if (x.facts) add(hero, el('p', 'fact', facts(x.facts)));
-    const row = add(hero, el('div', 'row')), again = el('button', 'btn', '입구에서 다시'); again.type = 'button'; again.onclick = () => ask(0); if (!i) again.id = 'again';
+    const row = add(hero, el('div', 'row')), again = el('button', 'btn', '다시 하기'); again.type = 'button'; again.onclick = () => { chosen[0] = []; chosen[1] = []; ask(0); }; if (!i) again.id = 'again';
     if (x.link) row.append(out('btn go', x.link.text, x.link.href)); row.append(again);
     // 오른쪽 판: AI가 추천한 기록
-    const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI가 추천한 기록'), out('', 'GenRank에서 이 질문 보기', x.ask.href));
+    const ai = add(sl, el('div', 'ai pl')), h = add(ai, el('div', 'aih')); h.append(el('h4', '', 'AI 추천 기록'), out('', 'GenRank에서 질문 보기', x.ask.href));
     if (x.fact) add(ai, el('p', 'rare', x.fact));
     const ul = add(ai, el('ul'));
-    for (const c of x.recs) { const li = add(ul, el('li')), who = add(li, el('p', 'who')); who.append(el('small', '', c.when), josa(c.ai, '이', '가') + ' ', el('b', '', c.rank === 1 ? '첫 번째' : `${c.rank}번째`), '로 추천'); if (c.t) add(li, el('p', 'say', `“${c.t}”`)); }
-    if (x.none.length) add(ai, el('p', 'none', `${josa(x.none.join(', '), '은', '는')} ${weeks.replace(/^\d+년 /, '')} 답에서 이 게임을 추천하지 않았습니다.`));
+    for (const c of x.recs) { const li = add(ul, el('li')), who = add(li, el('p', 'who')); who.append(el('small', '', c.when), c.ai + ' ', el('b', '', c.rank === 1 ? '첫 번째' : `${c.rank}번째`), ' 추천'); if (c.t) add(li, el('p', 'say', `“${c.t}”`)); }
+    if (x.none.length) add(ai, el('p', 'none', `이 질문에 추천하지 않은 AI: ${x.none.join(', ')} (${weeks.replace(/^\d+년 /, '')})`));
     return sl; });
   if (all.length > 1) { // 넘김 띠: 이전 · 몇 번째 · 다음
     const pg = add(card, el('div', 'pager')), mk = (t, d) => { const b = el('button', 'nav', d < 0 ? '‹' : '›'); b.type = 'button'; b.setAttribute('aria-label', t); b.onclick = () => slides[at() + d]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); return b; };
@@ -153,15 +153,15 @@ function showExit(r) {
   }
   card.append(deck);
   // 고른 길: 읽은 취향과 그렇게 읽힌 답. 반대로 고른 답은 흐리게 따로 둔다
-  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '당신이 고른 길')), add(need, el('ol'))), short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
+  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '선택 기록')), add(need, el('ol'))), short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$/, ''); list.id = 'read';
   for (const x of r.reads) {
     const li = add(list, el('li', x.kind === 'has' ? '' : 'soft'));
-    add(li, el('b', 'tag', x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 어느 쪽이든` : x.kind === 'free' ? `${x.name} 가리지 않음` : x.kind === 'not' ? `${x.tags.join(' · ')} 빼고` : x.tags.join(' · ')));
-    const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', t))); x.against.forEach(t => pk.append(el('span', 'off', `한 번은 반대로: ${t}`)));
+    add(li, el('b', 'tag', x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 중 하나 이상` : x.kind === 'free' ? `${x.name} 무관` : x.kind === 'not' ? `${x.tags.join(' · ')} 제외` : x.tags.join(' · ')));
+    const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', noun(t)))); x.against.forEach(t => pk.append(el('span', 'off', `반대 선택: ${noun(t)}`)));
   }
-  if (r.loose.length) { const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과에 쓰이지 않은 답')); const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', t))); }
+  if (r.loose.length) { const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과 미반영')); const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', noun(t)))); }
   const src = add(card, el('p', 'src'));
-  src.append('여러 주에 추천한 AI는 가장 앞 순서로 추천한 주를 적었습니다. 순서는 AI 답에 나온 차례이며 품질이나 판매 순위가 아닙니다. 따옴표 안은 그 주 AI 답변에서 옮긴 말입니다. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그림·분위기 분류는 Steam과 GenRank의 게임 설명을 바탕으로 정리했습니다. 표지는 Steam, 평가 수와 메타크리틱 점수는 SteamSpy와 Steam, 한글·영어 이름과 공식 사이트는 Wikidata와 Steam에서 가져왔습니다. 글꼴은 고운바탕(SIL OFL 1.1), 3D는 three.js(MIT)를 썼습니다.`);
+  src.append('추천 순서는 AI 답변에 나온 차례이며 품질·판매 순위가 아닙니다. 여러 주에 추천한 AI는 가장 앞 순서로 추천한 주 기준. 따옴표 안은 해당 주 AI 답변 인용. 출처: ', out('', 'GenRank.com', 'https://www.genrank.com/ko-kr'), ` (${weeks}). 장르·그래픽·분위기 분류: Steam·GenRank 게임 설명 기준. 표지: Steam. 평가 수·메타크리틱 점수: SteamSpy·Steam. 한글·영어 이름, 공식 사이트: Wikidata·Steam. 글꼴: 고운바탕(SIL OFL 1.1). 3D: three.js(MIT).`);
   [...card.children].forEach((e, i) => e.style.animationDelay = 300 + i * 120 + 'ms');
   $('exit').replaceChildren(card); $('exit').hidden = false; $('exit').scrollTop = 0;
 }

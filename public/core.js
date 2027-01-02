@@ -6,6 +6,12 @@ const has = (...t) => g => t.some(x => g[2].includes(x));
 const not = f => g => !f(g);
 // 받침이 있으면 a, 없으면(영문 이름 포함) b
 export const josa = (w, a, b) => w + (/[가-힣]$/.test(w) && (w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b);
+// 결과 화면의 기록용: 선택지의 마지막 문장을 명사형으로 바꾼다. '됐다. 옆 샛길로 돌아간다' → '옆 샛길로 돌아감'. 문장이 아닌 것은 그대로 둔다
+const NOUN = { 든다: '듦', 만든다: '만듦', 판다: '팖', 민다: '밀어 줌', 연다: '열어 봄', 지나친다: '지나감', 듣는다: '들음', 걷는다: '걸음' };
+export const noun = t => {
+  const a = t.split('. ').at(-1).split(' '), w = a.pop(), c = w.charCodeAt(w.length - 2) - 44032, head = w.slice(0, -2);
+  return [...a, NOUN[w] || (!w.endsWith('다') ? w : w.endsWith('는다') ? head + '음' : c % 28 === 4 ? head + String.fromCharCode(44032 + c + 12) : c % 28 ? w.slice(0, -1) + '음' : head + String.fromCharCode(44032 + c + 16))].join(' ');
+};
 // ['2026년 12월 1주차', …, '2026년 12월 4주차'] → '2026년 12월 1~4주차'
 export const span = w => { const [a, b] = [w[0], w.at(-1)], m = a.slice(0, a.lastIndexOf(' ')); return b.startsWith(m + ' ') ? `${a.replace('주차', '')}~${b.slice(m.length + 1)}` : `${a}~${b}`; };
 
@@ -45,25 +51,25 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       need('주머니 속 휴대폰만 챙긴다', '모바일 게임', /모바일/),
       need('머리에 쓰는 고글을 챙긴다', 'VR 게임', /VR/),
       { label: '손에 잡히는 대로 아무거나 든다', reads: '가리지 않음', f: () => true }] },
-    who: { name: '함께', say: '발소리가 들립니다. 저 앞에 다른 사람이 서 있습니다.', opts: [
+    who: { name: '인원', say: '발소리가 들립니다. 저 앞에 다른 사람이 서 있습니다.', opts: [
       need('같이 가자고 부른다', '여럿이 하는 게임', /친구랑|여럿이|MMORPG|커뮤니티/),
       rest('들키기 전에 먼저 간다', '여럿이 하는 게임 제외')] },
     first: { name: '난이도', say: '길이 둘로 갈립니다.', opts: [
       need('난간이 있는 완만한 길로 간다', '입문자용 게임', /입문자|초보자|캐주얼|가볍게/),
       rest('표지 하나 없는 험한 길로 간다', '입문자용 게임 제외')] },
-    want: { name: '끌리는 것', say: '길 끝에 갈 곳이 여럿 보입니다. 어디로 가시겠습니까?', opts: [
+    want: { name: '관심사', say: '길 끝에 갈 곳이 여럿 보입니다. 어디로 가시겠습니까?', opts: [
       need('긴 이야기책이 펼쳐진 곳으로 간다', '스토리 좋은 게임', /스토리/),
       need('모두가 다녀갔다는 이름난 문으로 간다', '명작 게임', /역대 최고|명작|꼭 해봐야/),
       need('지금 사람들이 몰려 있는 곳으로 간다', '요즘 인기 게임', /요즘|올해|순위|인기 있는/),
       need('지도에 없는 작은 가게로 간다', '인디 게임', /인디/),
       { label: '무엇이든 좋다', reads: '가리지 않음', f: () => true }] },
-    toll: { name: '값', say: '문지기가 통행료를 내라고 합니다.', opts: [
+    toll: { name: '가격', say: '문지기가 통행료를 내라고 합니다.', opts: [
       free(need('돈 안 드는 길로 돌아간다', '무과금으로 할 만한 게임', /무과금|무료/)),
       rest('내고 지나간다', '무과금으로 할 만한 게임 제외')] },
-    body: { name: '몸 쓰기', say: '길이 끊기고 흔들리는 줄다리 하나만 걸려 있습니다.', opts: [
+    body: { name: '운동', say: '길이 끊기고 흔들리는 줄다리 하나만 걸려 있습니다.', opts: [
       need('줄을 붙잡고 온몸으로 버티며 건넌다', '운동되는 게임', /운동/),
       rest('힘 안 드는 길로 돌아간다', '운동되는 게임 제외')] },
-    art: { name: '그림', say: n => `길동무 ${['', '', '둘', '셋'][n]}이 기다리고 있습니다. 누구와 가시겠습니까?`, pics: ['pixel', 'flat', 'solid'], opts: [
+    art: { name: '그래픽', say: n => `길동무 ${['', '', '둘', '셋'][n]}이 기다리고 있습니다. 누구와 가시겠습니까?`, pics: ['pixel', 'flat', 'solid'], opts: [
       st('네모난 점으로 찍은 길동무', '도트 그래픽', 3, g => g[3] === '도트'),
       st('종이처럼 납작한 길동무', '2D 그래픽', 3, g => g[3] === '2D'),
       st('공처럼 둥근 길동무', '3D 그래픽', 3, g => g[3] === '3D')] },
@@ -73,23 +79,23 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       st('빌딩 사이를 나는 차와 네온 간판 아래로 간다', 'SF 배경', 9, g => g[9].includes('미래')),
       st('떠 있는 성과 날아가는 용 아래로 간다', '판타지 배경', 9, g => g[9].includes('마법')),
       st('늘 보던 그냥 하늘 아래로 간다', '현실 배경', 9, g => !g[9].length)] },
-    fight: { name: '싸움', say: '앞에 적이 나타났습니다. 무엇을 집어 드시겠습니까?', opts: [
+    fight: { name: '전투', say: '앞에 적이 나타났습니다. 무엇을 집어 드시겠습니까?', opts: [
       st('총을 집어 든다', '슈팅', 2, has('슈팅')),
       st('칼을 뽑아 든다', '액션·RPG', 2, g => !has('슈팅')(g) && has('액션', 'RPG')(g)),
       { ...st('아무것도 들지 않는다. 돌아갈 길을 찾는다', '전투 없는 게임', 2, not(has('슈팅', '액션', 'RPG'))), no: /전투|싸움|처치|사격/ }] },
-    dark: { name: '무서움', say: '불이 꺼졌습니다. 안쪽에서 무언가 긁는 소리가 납니다.', opts: [
+    dark: { name: '공포', say: '불이 꺼졌습니다. 안쪽에서 무언가 긁는 소리가 납니다.', opts: [
       st('소리 나는 쪽으로 간다', '공포', 2, has('공포')),
       { ...st('불 켜진 길로 돌아 나온다', '공포 제외', 2, not(has('공포'))), no: /공포|호러|무서/ }] },
-    camp: { name: '눌러앉기', say: '빈 터가 나왔습니다. 물이 흐르고 나무가 있습니다.', opts: [
+    camp: { name: '정착', say: '빈 터가 나왔습니다. 물이 흐르고 나무가 있습니다.', opts: [
       st('집을 짓고 눌러앉는다', '생존·제작·경영', 2, has('생존·제작', '시뮬·경영')),
       st('물만 마시고 계속 간다', '생존·제작·경영 제외', 2, not(has('생존·제작', '시뮬·경영')))] },
-    riddle: { name: '머리 쓰기', say: '문에 자물쇠 대신 수수께끼가 적혀 있습니다.', opts: [
+    riddle: { name: '두뇌', say: '문에 자물쇠 대신 수수께끼가 적혀 있습니다.', opts: [
       st('앉아서 끝까지 풀어 본다', '퍼즐·전략', 2, has('퍼즐', '전략')),
       st('수수께끼는 됐다. 옆 샛길로 돌아간다', '퍼즐·전략 제외', 2, not(has('퍼즐', '전략')))] },
-    fall: { name: '다시 시작', say: '함정을 밟았습니다. 가진 것을 다 잃고 입구에서 눈을 뜹니다.', opts: [
+    fall: { name: '재도전', say: '함정을 밟았습니다. 가진 것을 다 잃고 입구에서 눈을 뜹니다.', opts: [
       st('좋다. 이번엔 다른 길로 간다', '로그라이크', 2, has('로그라이크')),
       st('잃은 것이 아깝다. 아까 그 자리로 돌아가고 싶다', '로그라이크 제외', 2, not(has('로그라이크')))] },
-    play: { name: '길이', say: '쉼터 탁자에 누군가 두고 간 물건이 있습니다. 무엇을 집어 드시겠습니까?', opts: [
+    play: { name: '플레이 길이', say: '쉼터 탁자에 누군가 두고 간 물건이 있습니다. 무엇을 집어 드시겠습니까?', opts: [
       st('주사위를 집어 한 판 굴리고 간다', '한 판씩 하는 게임', 5, g => g[5] === '판'),
       st('두꺼운 책을 집어 마지막 장까지 읽는다', '엔딩이 있는 게임', 5, g => g[5] === '편'),
       st('씨앗을 집어 심어 두고 날마다 들여다본다', '끝없이 오래 하는 게임', 5, g => g[5] === '해')] },
@@ -222,11 +228,11 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
   // 이 게임의 기록에서 다른 데서는 보기 어려운 사실 한 줄. i = 지금 보여 주는 질문. D.Z(일부 질문에서 뺀 게임)에는 '뿐'이라고 말하지 않는다
   const fact = (g, i) => {
     const ais = new Set(Object.values(D.P[g[0]]).flat().map(x => x[0])), sure = !D.Z?.includes(g[0]), name = k => D.A[k];
-    if (sure && ais.size === 1) return `이 미로에 쓰인 질문을 통틀어 최근 ${D.W.length}주 동안 이 게임을 추천한 AI는 ${name([...ais][0])}뿐입니다.`;
-    if (sure && ais.size === D.A.length - 1) return `${josa(D.A.find((_, k) => !ais.has(k)), '은', '는')} 최근 ${D.W.length}주 동안 이 미로에 쓰인 어떤 질문에도 이 게임을 한 번도 추천하지 않았습니다.`;
+    if (sure && ais.size === 1) return `최근 ${D.W.length}주 미로에 쓰인 질문 전체에서 추천한 AI: ${name([...ais][0])} 한 곳`;
+    if (sure && ais.size === D.A.length - 1) return `최근 ${D.W.length}주 미로에 쓰인 질문 전체에서 추천하지 않은 AI: ${D.A.find((_, k) => !ais.has(k))} 한 곳`;
     const o = Object.keys(g[1]).map(Number).filter(x => x !== i).sort(byAI(g))[0];
-    if (o != null) return `“${QS[o]}”라는 질문에는 AI ${D.A.length === g[1][o] ? `${g[1][o]}곳 모두` : `${g[1][o]}곳이`} 이 게임을 추천했습니다.`;
-    return sure ? `AI들은 최근 ${D.W.length}주 동안 이 미로에 쓰인 질문 가운데 이 질문에서만 이 게임을 추천했습니다.` : '';
+    if (o != null) return `다른 질문 “${QS[o]}”에서는 AI ${D.A.length}곳 ${D.A.length === g[1][o] ? '모두' : `중 ${g[1][o]}곳`} 추천`;
+    return sure ? `최근 ${D.W.length}주 미로에 쓰인 질문 중 이 질문에서만 추천` : '';
   };
   const shown = x => label(x[0], SM[x[2]]?.[1], N[x[0]]);
   return {
@@ -240,7 +246,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const os = WHAT.filter(o => what.includes(o.i)), a = where.flatMap(k => WHERE[k].idx), b = os.flatMap(o => o.idx), both = a.filter(i => b.includes(i));
       const qs = [...new Set(os.map(o => o.q).filter(Boolean))], one = qs.length === 1 && os.every(o => o.q); // 고른 종류가 모두 한 항목의 것이면 그 항목의 답이다
-      const said = (q, name, w, list) => ({ q, name, kind: list.length > 1 ? 'any' : 'has', tags: list.map(o => o.reads), w, picks: ['들어오기 전에 골랐다'], against: [], n: 1, of: 1, t: list.map(o => o.reads).join(' · '), split: false, soft: false, src: 'ai' });
+      const said = (q, name, w, list) => ({ q, name, kind: list.length > 1 ? 'any' : 'has', tags: list.map(o => o.reads), w, picks: ['초기 선택'], against: [], n: 1, of: 1, t: list.map(o => o.reads).join(' · '), split: false, soft: false, src: 'ai' });
       return { left: where.length || os.length ? R.filter(g => enter(g, where, os)) : R, asked: [...(where.length ? ['bag'] : []), ...qs], log: [], mine: both.length ? [both] : [a, b].filter(x => x.length), votes: {},
         dec: [...(where.length ? [said('bag', Q.bag.name, where, where.map(k => WHERE[k]))] : []), ...(os.length ? [said(one ? qs[0] : 'what', '찾는 게임', one ? [...new Set(os.map(o => o.k))] : [], os)] : [])],
         v: rnd ? { sign: Math.floor(rnd() * 3) } : {}, ord: rnd ? Object.fromEntries(Object.keys(Q).map(q => [q, mix([0, ...ALT[q].map((_, k) => k + 1)])])) : {} };

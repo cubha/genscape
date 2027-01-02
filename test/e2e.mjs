@@ -32,11 +32,11 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   const name = await p.textContent('#top'), asks = await p.locator('.slide').first().locator('.ai li').count(), text = await p.innerText('#exit');
   const go = await p.$('.btn.go'), href = go && await go.getAttribute('href');
   console.log(n, '출구:', name, '| 추천한 AI', asks, '|', (await p.innerText('#read')).replace(/\n/g, ', '), '|', go ? await go.textContent() : '버튼 없음', href || '');
-  assert.ok(steps >= 4 && steps <= 32, '갈림길 수'); assert.ok((await p.locator('#read li').count()) >= 1 && (await p.locator('#read li').evaluateAll(a => a.every(li => li.querySelectorAll('.pick span').length >= 1 && li.querySelector('.tag')))), '항목마다 읽은 뜻과 그렇게 읽힌 답'); assert.doesNotMatch(await p.innerText('#read'), / 또는 /, '갈린 답을 또는으로 잇지 않는다'); // 마지막 '출구로 나간다' 포함, 순서는 판마다 다름
+  assert.ok(steps >= 4 && steps <= 32, '갈림길 수'); assert.ok((await p.locator('#read li').count()) >= 1 && (await p.locator('#read li').evaluateAll(a => a.every(li => li.querySelectorAll('.pick span').length >= 1 && li.querySelector('.tag')))), '항목마다 읽은 뜻과 그렇게 읽힌 답'); assert.doesNotMatch(await p.innerText('#read'), / 또는 /, '갈린 답을 또는으로 잇지 않는다'); assert.doesNotMatch(await p.innerText('#read') + '\n' + await p.innerText('#path'), /다$/m, '선택 기록은 구어체로 적지 않는다'); // 마지막 '출구로 나간다' 포함, 순서는 판마다 다름
   // 결과창(명세 변경 2026-12-31 밤): 질문이 제목, 그 아래 AI 몇 곳의 대답인지, 오른쪽에 주차·AI·순서. 추천한 AI 수가 제목과 같다
   assert.ok(name.length > 0); assert.ok(asks >= 1 && asks <= 6);
-  const head = await p.locator('.slide').first().locator('header').innerText(); assert.match(head, /“.+”/); assert.match(head, asks === 6 ? /AI 6곳 모두 이렇게 대답했습니다/ : new RegExp(`AI 6곳 중 ${asks}곳이 이렇게 대답했습니다`));
-  assert.ok((await p.locator('.slide').first().locator('.who').allInnerTexts()).every(t => /^20\d\d년 \d+월 \d주차\s+\S.*[이가] (첫 번째|\d+번째)로 추천$/.test(t)), '언제·어느 AI가·몇 번째로');
+  const head = await p.locator('.slide').first().locator('header').innerText(); assert.match(head, /“.+”/); assert.match(head, asks === 6 ? /AI 6곳 모두 추천/ : new RegExp(`AI 6곳 중 ${asks}곳 추천`));
+  assert.ok((await p.locator('.slide').first().locator('.who').allInnerTexts()).every(t => /^20\d\d년 \d+월 \d주차\s+\S.* (첫 번째|\d+번째) 추천$/.test(t)), '언제·어느 AI가·몇 번째로');
   assert.match(await p.locator('.slide .aih a').first().getAttribute('href'), /^https:\/\/www\.genrank\.com\/ko-kr\/q\/[a-z0-9-]+$/);
   assert.match(text, /출처: GenRank\.com/); assert.match(text, /순위가 아닙니다/); assert.doesNotMatch(text, /(^|\s)0시간/);
   if (go) { assert.match(href, /^https:\/\//); assert.ok(await go.evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), '나가는 버튼이 첫 화면 밖'); }
@@ -60,8 +60,8 @@ for (const [w, h] of [[1280, 800], [390, 640]]) {
   await p.click('#back'); assert.deepEqual(await on(), ['PC', '콘솔']); await p.click('#next'); assert.deepEqual(await on(), ['여럿이 하는 게임', '스토리 좋은 게임']); await p.click('#next'); let first;
   for (let i = 0; i < 40; i++) { await p.waitForSelector('.opt:not(:disabled), #exit:not([hidden])', { timeout: 40000 }); if (await p.isVisible('#exit')) break; first ??= +await p.textContent('#left'); await p.locator('.opt').first().click(); await p.waitForTimeout(120); }
   assert.ok(first > 5 && first < total, '고른 만큼 줄어든 채로 시작'); await p.waitForTimeout(600);
-  assert.deepEqual((await p.locator('#read li .tag').allInnerTexts()).slice(0, 2), ['PC · 콘솔 어느 쪽이든', '여럿이 하는 게임 · 스토리 좋은 게임 어느 쪽이든']); if (out) await p.screenshot({ path: `${out}/ask-${w}-exit.png`, fullPage: true });
-  await p.click('#again'); assert.deepEqual(await on(), ['PC', '콘솔'], '다시 할 때 고른 것이 남는다'); await box('PC').click(); await box('콘솔').click(); await box('VR').click(); await p.click('#next'); // 기기를 바꾸면 없는 종류는 빠진다
+  assert.deepEqual((await p.locator('#read li .tag').allInnerTexts()).slice(0, 2), ['PC · 콘솔 중 하나 이상', '여럿이 하는 게임 · 스토리 좋은 게임 중 하나 이상']); if (out) await p.screenshot({ path: `${out}/ask-${w}-exit.png`, fullPage: true });
+  await p.click('#again'); assert.deepEqual(await on(), [], '다시 하기는 처음 선택을 비운다'); await p.click('#next'); assert.deepEqual(await on(), []); await box('여럿이 하는 게임').click(); await box('스토리 좋은 게임').click(); await p.click('#back'); await box('VR').click(); await p.click('#next'); // 기기를 바꾸면 없는 종류는 빠진다
   assert.deepEqual(await on(), []); await p.click('#next'); await p.waitForSelector('.opt:not(:disabled)'); assert.ok(+await p.textContent('#left') < total); assert.deepEqual(bad, []); console.log('고르고 들어가기', w, first); await p.close();
 }
 const p = await b.newPage(); // 없는 주소: 정적 서버에 따라 404 처리는 다르므로 파일만 확인

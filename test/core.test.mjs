@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { G, D, N, F as FA } from '../public/data.js';
-import { makeFlow, turnOf, mapPoints, label, link, josa, span } from '../public/core.js';
+import { makeFlow, turnOf, mapPoints, label, link, josa, noun, span } from '../public/core.js';
 
 const F = makeFlow(G, D, {}, undefined, FA);
 // 그 항목에서 Q의 그 선택지에 손을 들어 주는 답을 고른다(장면마다 선택지가 달라도 뜻으로 고른다)
@@ -312,16 +312,21 @@ test('돈 안 드는 길: 스타듀 밸리(어디서나 유료)는 나오지 않
   assert.ok(pc > 20 && phone > 0, `${pc} ${phone}`);
 });
 
+test('결과 화면의 기록: 모든 선택지가 명사형으로 바뀐다', () => {
+  for (const [a, b] of [['책상 위 컴퓨터를 챙긴다', '책상 위 컴퓨터를 챙김'], ['빈 걸상에 끼어 앉는다', '빈 걸상에 끼어 앉음'], ['수수께끼는 됐다. 옆 샛길로 돌아간다', '옆 샛길로 돌아감'], ['총을 집어 든다', '총을 집어 듦'], ['어디든 상관없다', '어디든 상관없음'], ['잘됐다. 새 길이 궁금하다', '새 길이 궁금함'], ['앉아서 끝까지 듣는다', '앉아서 끝까지 들음'], ['공처럼 둥근 길동무', '공처럼 둥근 길동무'], ['초기 선택', '초기 선택']]) assert.equal(noun(a), b);
+  for (const l of [...Object.values(F.Q).flatMap(q => q.opts.map(o => o.label)), ...Object.values(F.ALT).flat().flatMap(a => a[1])]) assert.ok(noun(l) && !noun(l).endsWith('다'), l);
+});
+
 // 이 게임을 추천한 AI(모든 질문을 통틀어)
 const everAI = n => new Set(Object.values(D.P[n]).flat().map(x => x[0]));
 test('사실 한 줄: 모든 게임에 붙고, 그 게임의 기록과 맞는다', () => {
   const kinds = new Set();
   for (const g of D.R) for (const q of Object.keys(g[1]).map(Number)) {
-    const t = F.fact(g, q), ais = everAI(g[0]), others = Object.keys(g[1]).map(Number).filter(x => x !== q); if (D.Z.includes(g[0]) && !others.length) { assert.equal(t, ''); continue; } /* 일부 질문에서 뺀 게임은 '뿐'이라고 말하지 않는다 */ assert.ok(t && t.endsWith('다.'), `${g[0]}: ${t}`);
-    if (/추천한 AI는 .+뿐입니다/.test(t)) { kinds.add('한 곳뿐'); assert.equal(ais.size, 1); assert.ok(t.includes(D.A[[...ais][0]])); assert.ok(!D.Z.includes(g[0])); }
+    const t = F.fact(g, q), ais = everAI(g[0]), others = Object.keys(g[1]).map(Number).filter(x => x !== q); if (D.Z.includes(g[0]) && !others.length) { assert.equal(t, ''); continue; } /* 일부 질문에서 뺀 게임은 '뿐'이라고 말하지 않는다 */ assert.ok(t && !/다\.?$/.test(t), `${g[0]}: ${t}`);
+    if (/추천한 AI: .+ 한 곳$/.test(t)) { kinds.add('한 곳뿐'); assert.equal(ais.size, 1); assert.ok(t.includes(D.A[[...ais][0]])); assert.ok(!D.Z.includes(g[0])); }
     else if (/이 질문에서만/.test(t)) { kinds.add('이 질문뿐'); assert.equal(others.length, 0); assert.ok(!D.Z.includes(g[0])); }
-    else if (/한 번도 추천하지 않았습니다/.test(t)) { kinds.add('한 곳만 빠짐'); assert.equal(ais.size, D.A.length - 1); assert.ok(t.includes(D.A.find((_, k) => !ais.has(k)))); assert.ok(!D.Z.includes(g[0])); }
-    else { const m = t.match(/^“(.+)”라는 질문에는 AI (\d)곳(이| 모두)/); assert.ok(m, `${g[0]}: ${t}`); kinds.add('다른 질문'); const o = D.QS.indexOf(m[1]); assert.ok(others.includes(o), t); assert.equal(g[1][o], +m[2]); assert.equal(g[1][o], Math.max(...others.map(x => g[1][x]))); }
+    else if (/추천하지 않은 AI: .+ 한 곳$/.test(t)) { kinds.add('한 곳만 빠짐'); assert.equal(ais.size, D.A.length - 1); assert.ok(t.includes(D.A.find((_, k) => !ais.has(k)))); assert.ok(!D.Z.includes(g[0])); }
+    else { const m = t.match(/^다른 질문 “(.+)”에서는 AI 6곳 (?:중 (\d)곳|모두) 추천$/); assert.ok(m, `${g[0]}: ${t}`); kinds.add('다른 질문'); const o = D.QS.indexOf(m[1]); assert.ok(others.includes(o), t); assert.equal(g[1][o], +(m[2] || 6)); assert.equal(g[1][o], Math.max(...others.map(x => g[1][x]))); }
   }
   assert.equal(kinds.size, 4, [...kinds].join());
   const r = F.result(F.start()); assert.ok([r, ...r.others].every(x => x.fact || D.Z.includes(x.key)));
