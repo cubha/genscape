@@ -69,8 +69,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #ban .ray{position:absolute;left:50%;top:44px;width:0;height:0}
 #ban .ray i{position:absolute;left:-1.5px;top:-150px;width:3px;height:92px;background:linear-gradient(transparent,#ffe9a8);transform-origin:50% 150px;rotate:calc(var(--i)*30deg);animation:ray .9s .3s both}
 @keyframes ray{0%{opacity:0;scale:1 .2}40%{opacity:1}100%{opacity:0;scale:1 1.25}}
-#ban .got{font:700 23px/1.5 var(--serif);color:#f2b84b}
-#ban .cut{margin-top:6px;font:700 20px/1.45 var(--serif);color:#fff;font-variant-numeric:tabular-nums}
+#ban:not(.s) .t{color:#f2b84b;font-size:40px}
+#ban .ans{display:grid;justify-items:center;gap:4px;margin-top:8px;max-width:min(620px,calc(100vw - 28px))}#ban .ans small{font-size:14px;color:#d8c9a0}#ban .ans p{margin:0;font:700 22px/1.35 var(--serif);color:#fff;text-wrap:balance}
+#ban .ans b{font-size:17px;color:#f2b84b}
 #ban.out{animation:bout .45s both}
 @keyframes bout{to{opacity:0;transform:translate(-36%,-30px) scale(.35)}}
 /* 왼쪽 퀘스트 목록 */
@@ -85,6 +86,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .leg i{width:8px;height:8px;background:var(--mint)}.leg .dot{border-radius:50%;background:#fff;margin-left:8px}
 #path{display:grid;justify-items:end;gap:3px;margin:4px 0 0;padding:0;list-style:none;max-width:260px}
 #path li{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;min-width:0;max-width:100%;animation:slide .4s both}
+#path li:not(:nth-last-child(-n+12)){display:none}
 #path li i{flex:none;width:7px;height:7px;rotate:45deg;background:var(--gold)}
 #path li span{min-width:0;font-size:13px;color:#d8d3c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #path li.now i{background:#fff;box-shadow:0 0 8px #fff;animation:beat 1s infinite}
@@ -176,9 +178,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* 고른 길 */
 #exit .need{display:grid;gap:10px}
 #exit .need h4{display:flex;align-items:center;gap:12px;font-size:17px;color:var(--br1)}#exit .need h4::after{content:"";flex:1;height:1px;background:var(--br2)}
-#read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 28px}
-#read .tag{display:block;font:700 17px/1.4 var(--serif);color:var(--au)}#read .soft .tag{color:var(--t1)}
-#read .pick span{display:block;font-size:14px;color:var(--t2)}#read .pick .off{opacity:.75}
+#exit .hd,#read li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 150px;gap:4px 24px;align-items:center}#exit .hd{font-size:13px;color:var(--t2)}#exit .hd :last-child,#read .cnt{text-align:right}
+#read li{padding:9px 0;border-top:1px solid var(--br2)}
+#read .pick span{display:block;font-size:15px;color:var(--t1)}#read .pick .off{font-size:13px;color:var(--t2)}
+#read .tag{font:700 18px/1.4 var(--serif);color:var(--au)}#read .soft .tag{color:var(--t1)}
+#read .cnt{font-size:15px;color:var(--t2);font-variant-numeric:tabular-nums}#read .cnt b{font-size:18px;color:#fff}
 #exit .pager{display:flex;align-items:center;justify-content:center;gap:16px}
 #exit .pos{font:700 15px var(--serif);color:var(--br1);font-variant-numeric:tabular-nums}
 #exit .nav{--c:8px;width:48px;height:40px;padding:0 0 4px;font:700 22px/1 var(--sans);color:var(--t1);cursor:pointer}#exit .nav:disabled{opacity:.35;cursor:default}
@@ -192,7 +196,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   #prog{width:min(200px,50vw);margin-top:8px;gap:3px}.pg p,.qd p{font-size:15px}.pg small{font-size:11px}.em{width:28px;height:28px}
   .pg:has(+.pg){display:none} /* 좁은 화면: 살피는 중인 것은 가장 최근 하나만(문을 가리지 않게) */
   #game:has(#ban .wash) #prog{opacity:0}
-  #ban{top:176px}#ban .t{font-size:34px}#ban.s .t{font-size:30px}#ban .em,#ban.s .em{width:60px;height:60px}#ban .ray{top:30px}#ban .ray i{top:-116px;height:70px;transform-origin:50% 116px}#ban .got{font-size:18px}#ban .cut{font-size:17px}
+  #ban{top:176px}#ban .t{font-size:34px}#ban.s .t{font-size:30px}#ban .em,#ban.s .em{width:60px;height:60px}#ban .ray{top:30px}#ban .ray i{top:-116px;height:70px;transform-origin:50% 116px}#ban:not(.s) .t{font-size:26px}#ban .ans{margin-top:4px;gap:2px}#ban .ans small{font-size:12px}#ban .ans p{font-size:17px}#ban .ans b{font-size:17px;color:#f2b84b}
   #talk{padding:56px 10px 12px}
   #box{gap:10px}
   #say{font-size:20px}
@@ -204,7 +208,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   #exit{padding:14px 14px 24px}#exit .slide{grid-template-columns:minmax(0,1fr);gap:16px}
   .btn{padding:4px 10px;font-size:15px}#exit .hero{padding:2px 14px 18px}#exit .hero img{width:calc(100% + 24px);margin:0 -12px}#exit .row{gap:8px}
   #exit .ai{padding:14px 14px 10px}#exit .ai li{grid-template-columns:minmax(0,1fr);gap:4px}
-  #read{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+  #exit .hd{display:none}#read li{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}#read .pick{grid-area:2/1/auto/-1}#read .pick span{font-size:14px;color:var(--t2)}#read .cnt{align-self:center;font-size:14px}
 }
 @media (max-width:380px){#exit .btn{padding:4px 5px;font-size:14px}#exit .row{gap:6px}}
 @media (max-width:640px) and (max-height:700px){#ban .em,#ban.s .em{width:46px;height:46px}#ban .ray{top:23px}#ban .t,#ban.s .t{font-size:26px}}

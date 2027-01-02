@@ -511,9 +511,9 @@ Object.assign(PROPS, {
     kit(g, 'Stairs_Exterior_Straight', -.85, 0, -.5, [.95, 1.25, .9]); kit(g, 'Stairs_Exterior_Straight', -.85, 1.25, -2.3, [.95, 1.25, .9]);
     const lift = item(g, 1.05, .06, -.4), rope = M(0xc9b48a), wood = M(0x6b4a2e, { map: rep(TX.wood || null, 1, 1) }), dk = new T.MeshBasicMaterial({ color: 0x0c0a08 }); box(lift, .95, .07, .95, wood, 0, 0, 0); box(lift, .95, .22, .04, wood, 0, .14, -.45); for (const e of [-1, 1]) box(lift, .04, .22, .95, wood, e * .455, .14, 0);
     for (const e of [-1, 1]) for (const f of [-1, 1]) cyl(lift, .012, .012, 3.4, rope, e * .42, 1.75, f * .42, 5);
-    for (const [x, z, w, d] of [[-.85, -2.9, 1.8, 1.9], [1.05, -.4, 1.15, 1.15]]) { const h = put(g, new T.PlaneGeometry(w, d), dk, x, HT - .03, z); h.rotation.x = Math.PI / 2; h.castShadow = false; } box(g, 1.2, .1, .14, wood, 1.05, HT - .3, -.4); cyl(g, .09, .09, .1, M(0x5a5d66), 1.05, HT - .42, -.4, 14).rotation.x = Math.PI / 2; // 위층으로 뚫린 구멍, 들보와 도르래
-    let pk = -1, w = 0; g.act = i => { pk = i; return i ? { ms: 500, lane: 1.05, duck: -1.1, go: { x: 1.05, z: .15, duck: .6, ms: 700 } } : { ms: 500, lane: -.85, duck: -1.2, shake: .3 }; };
-    g.tick = (t, u) => { if (pk > 0 && u >= 1) w ||= t; lift.position.y = .06 + (pk > 0 ? (w ? (t - w) * 1.1 : Math.sin(u * 25) * .012) : Math.sin(t * 1.5) * .02); };
+    for (const [x, z, w, d] of [[-.85, -2.6, 1.8, 2.6], [1.05, -.4, 1.15, 1.15]]) { const h = put(g, new T.PlaneGeometry(w, d), dk, x, HT - .03, z); h.rotation.x = Math.PI / 2; h.castShadow = false; } box(g, 1.2, .1, .14, wood, 1.05, HT - .3, -.4); cyl(g, .09, .09, .1, M(0x5a5d66), 1.05, HT - .42, -.4, 14).rotation.x = Math.PI / 2; // 위층으로 뚫린 구멍, 들보와 도르래
+    let pk = -1; g.act = i => { pk = i; return i ? { ms: 2600, rise: 1.75, go: { x: 1.05, z: -.25, duck: 1, ms: 900 } } : { ms: 50, up: { x: -.85, z: .4, n: 6.5, ms: 230, tilt: .12 } }; }; // 뛰어 올라가 위층 구멍으로 · 궤짝에 앉은 채 함께 올라간다
+    g.tick = (t, u) => { lift.position.y = .06 + (pk > 0 ? ease.io(u) * 1.75 : Math.sin(t * 1.5) * .02); };
   },
   body3(g) { // 길을 막은 돌무더기와 꽂혀 있는 곡괭이
     const st = M(0x8a8e98, { map: rep(TX.brick, .3, .3), roughness: 1, flatShading: true });
@@ -762,9 +762,9 @@ Object.assign(PROPS, {
     for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) box(In, .46, .06, .46, MS[(r + c) % 2], -1.76 + c * .46, .03, -.76 - r * .46); for (const [i, x, y, z] of [[5, -1.76, .28, -2.6], [1, -1.76, .72, -2.6], [0, -1.76, 1.16, -2.6], [1, -.86, .28, -2.5], [6, -.95, 2.5, -2.4], [3, -1.5, 2.6, -1.9], [3, -1.06, 2.6, -1.9]]) blk(i, x, y, z); // 네모난 풀밭, 나무, 해, 구름
     const pix = new T.Sprite(new T.SpriteMaterial({ map: scapeTex(1, 320, 256), opacity: 0, transparent: true, depthTest: false, depthWrite: false, fog: false })); pix.position.set(DX, 1.3, -2.4); pix.layers.set(1); g.add(pix); const gl = halo(g, 0x8fd0f0, 1.6, DX, 1.1, Z + .3, .2); // 눈앞을 덮는 네모 점
     kit(g, 'Barrel', 1.3, 0, -.4, .7); kit(g, 'Candle_2', 1.3, .63, -.4, 1.5); const fs = flame(g, 1.3, 1.07, -.4, .5);
-    let pk = -1; g.act = i => { pk = i; return i ? { ms: 300, lane: .55 } : { ms: 1700, lane: -1.1, go: { x: DX, z: -.8, ms: 1000 } }; }; // 0: 점 문으로 걸어 들어가면 몇 걸음 동안 온통 네모 점으로 보이다가 걷히고, 보통 길로 돌아와 있다. 1: 벽 옆으로 지나친다
+    let pk = -1; g.act = i => { pk = i; return i ? { ms: 300, lane: .55 } : { ms: 1700, into: { x: DX, z: -1.5 }, go: { x: DX, z: -.8, ms: 1000 } }; }; // 0: 점 문으로 걸어 들어가면 온통 네모 점으로 보이고, 그 안으로 사라진다. 1: 벽 옆으로 지나친다
     g.tick = (t, u) => { flick(fs, t); cubes.forEach((c, i) => c.scale.setScalar(1 + Math.sin(t * 3 + i * .9) * .03)); gl.material.opacity = pk ? .18 + Math.sin(t * 2) * .06 : 0; if (pk) return;
-      const k = seg(u, 0, .18), o = seg(u, .75, 1), s = 1 + u * .5; pix.scale.set(5.4 * s, 4.3 * s, 1); pix.position.y = 1.3 + Math.sin(u * 22) * .04; pix.material.opacity = k * (1 - o); In.visible = u < .3; };
+      const k = seg(u, 0, .18), s = 1 + u * .5; pix.scale.set(5.4 * s, 4.3 * s, 1); pix.position.y = 1.3 + Math.sin(u * 22) * .04; pix.material.opacity = k; In.visible = u < .3; };
   },
   art3(g, at = []) { // 같은 바깥이 창마다 다르게 보인다: 0 네모난 점 · 1 납작한 그림 · 2 입체. 고른 창의 덧문이 닫힌다
     const Z = -.8, wd = M(0x6b4a2e, { roughness: .8 }); box(g, 2.9, 2.3, .3, M(0x8a8e98, { map: rep(TX.brick, .7, .55), roughness: .95 }), 0, 1.15, Z - .16);
@@ -787,8 +787,8 @@ Object.assign(PROPS, {
     const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); fg.setAttribute('uv', new T.Float32BufferAttribute(uu, 2)); fg.setIndex(ii); put(g, fg, pm).castShadow = false;
     const ct = rep(mt, 1 / 3, 1); ct.offset.x = 1 / 3; const cov = new T.Sprite(new T.SpriteMaterial({ map: ct, opacity: 0, transparent: true, depthTest: false, depthWrite: false, fog: false })); cov.position.set(X + .05, 1.15, Z0); cov.layers.set(1); g.add(cov); // 눈앞을 덮는 붓 그림(가운데 폭)
     kit(g, 'Barrel', 1.4, 0, -.5, .7); kit(g, 'CandleStick_Triple', 1.4, .63, -.5, 1.1); const fs = flame(g, 1.4, 1.2, -.5, .7);
-    let pk = -1; g.act = i => { pk = i; return i ? { ms: 450, lane: .3, yaw: -.4 } : { ms: 1500, lane: -.3, go: { x: -.55, z: Z0, yaw: -1.3, tilt: -.12, ms: 1300 } }; }; // 0: 칠해진 길을 따라 벽 그림 앞까지 가면 붓 그림이 눈앞을 덮었다 걷힌다. 1: 힐끗 보고 지나간다
-    g.tick = (t, u) => { flick(fs, t); if (pk) return; const k = ease.io(seg(u, .05, .4)), o = seg(u, .75, 1); cov.scale.set(1.8 + k * 4.6, 1.42 + k * 3.4, 1); cov.material.opacity = k * (1 - o); };
+    let pk = -1; g.act = i => { pk = i; return i ? { ms: 450, lane: .3, yaw: -.4 } : { ms: 1500, into: { x: -1, z: Z0 }, go: { x: -.55, z: Z0, yaw: -1.3, tilt: -.12, ms: 1300 } }; }; // 0: 칠해진 길을 따라 벽 그림 앞까지 가면 붓 그림이 눈앞을 덮고, 그 속으로 들어간다. 1: 힐끗 보고 지나간다
+    g.tick = (t, u) => { flick(fs, t); if (pk) return; const k = ease.io(seg(u, .05, .4)); cov.scale.set(1.8 + k * 4.6, 1.42 + k * 3.4, 1); cov.material.opacity = k; };
   },
   art5(g) { // 흙으로 빚은 상 둘: 한 바퀴 돌며 등까지 본다
     const ct = tex(256, 256, (c, w, h) => { c.fillStyle = '#b8683e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1100; i++) { c.fillStyle = `rgba(${R() < .55 ? '66,28,10' : '255,196,140'},${R() * .3})`; c.beginPath(); c.ellipse(R() * w, R() * h, 2 + R() * 10, 1 + R() * 4, R() * 3, 0, 7); c.fill(); } speck(c, w, h, 6000, .3); }); // 흙 얼룩과 손자국
@@ -823,7 +823,7 @@ Object.assign(PROPS, {
     const mt = tex(256, 256, (c, w) => { c.clearRect(0, 0, w, w); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 5; for (const r of [122, 102, 56]) { c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } c.beginPath(); for (let i = 0; i <= 5; i++) { const a = i * 4 * Math.PI / 5 - Math.PI / 2; c[i ? 'lineTo' : 'moveTo'](128 + Math.cos(a) * 102, 128 + Math.sin(a) * 102); } c.stroke(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; c.beginPath(); c.arc(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112, i % 2 ? 3 : 5, 0, 7); c.fill(); } });
     const C = put(g, new T.CircleGeometry(1.15, 48), new T.MeshBasicMaterial({ map: mt, color: 0xb070ff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), 0, .03, -.3); C.rotation.x = -Math.PI / 2; C.castShadow = false;
     const L = new T.PointLight(0xb070ff, 9, 6, 1.5); L.position.set(0, .8, -.3); g.add(L); const hs = Array.from({ length: 6 }, () => halo(g, 0xd0a0ff, .25, 0, 0, 0, .5)), fl = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + .6, x = Math.cos(a) * 1.4, z = -.3 + Math.sin(a) * 1.1; kit(g, 'Candle_1', x, 0, z, 1.8); return flame(g, x, .3, z, .4, 0xb070ff); });
-    let pk = -1, w; g.act = i => { pk = i; if (!i) w = wash(g, 0xb070ff); return i ? { ms: 400, lane: 1.74 } : { ms: 1500, through: 1, go: { z: -.3, ms: 900 } }; }; // 0: 마법진 한가운데로 걸어가 서면 빛이 솟는다. 1: 밟지 않고 벽 쪽으로 비켜 돌아간다
+    let pk = -1, w; g.act = i => { pk = i; if (!i) w = wash(g, 0xb070ff); return i ? { ms: 400, lane: 1.74 } : { ms: 1500, into: { x: 0, z: -.3 }, go: { z: -.3, ms: 900 } }; }; // 0: 마법진 한가운데로 걸어가 서면 빛이 솟는다. 1: 밟지 않고 벽 쪽으로 비켜 돌아간다
     g.tick = (t, u) => { const f = pk ? 0 : u; C.rotation.z = t * (.3 + f * 4); C.material.opacity = .75 + Math.sin(t * 2) * .2; fl.forEach(x => flick(x, t)); L.intensity = 9 + f * 30; hs.forEach((s, i) => { const p = (t * (.3 + f) + i / 6) % 1, a = i * 1.05 + t * .5; s.position.set(Math.cos(a) * .8, .1 + p * (1.6 + f), -.3 + Math.sin(a) * .8); s.material.opacity = (1 - p) * .6; }); if (!pk) w(ease.io(seg(u, .45, 1))); };
   },
   fight4(g) { // 무기고: 걸이의 검, 궤짝 위의 석궁과 화살, 벽에 기댄 방패
@@ -842,7 +842,7 @@ Object.assign(PROPS, {
   dark4(g) { // 저절로 조금 열리는 문: 틈으로 눈빛이 보였다 사라진다
     const h = gate(g, -.7), e = eyes(g, .43, 1.35, -1.0, .045, .028, 0xff5030, 6), red = halo(g, 0xff3020, .01, 0, 1.2, -.9, 0), L = new T.PointLight(0xff3020, 0, 7, 1.5); L.position.set(0, 1.3, -.2); g.add(L);
     kit(g, 'Candle_2', -1.3, 0, .2, 1.6); const fs = flame(g, -1.3, .45, .2, .5), CL2 = new T.PointLight(0xffb060, 3, 3.2, 1.6); CL2.position.set(-1.0, .7, .4); g.add(CL2);
-    let pk = -1; g.act = i => { pk = i; return i ? BACK(700) : { ms: 1400, through: 1, shake: .4 }; };
+    let pk = -1; g.act = i => { pk = i; return i ? BACK(700) : { ms: 1500, into: { x: 0, z: -1.6 }, go: { z: .9, ms: 800 }, shake: .4 }; };
     g.tick = (t, u) => { flick(fs, t, .7); const peek = Math.max(0, Math.sin(t * .9)); h.rotation.y = pk < 0 ? .22 + peek * .14 : pk ? .34 * (1 - ease.out(u)) : .34 + ease.io(seg(u, 0, .5)) * 1.3; e.forEach(o => { o.visible = pk < 0 ? peek > .55 : !pk && u < .7; if (!pk) { o.scale.setScalar(1 + u); o.position.z = -1.0 + u * .5; } });
       if (!pk) { const r = seg(u, .3, 1); red.scale.setScalar(.01 + r * 3); red.material.opacity = r * .7; L.intensity = r * 26; } };
   },
@@ -911,9 +911,9 @@ Object.assign(PROPS, {
       dr.forEach((d, i) => { const p = (t * 1.6 + i / 6) % 1; d.position.set(-.75 + (i % 3) * .12, .85 - p * .8, -.4 + (i % 2) * .1); d.material.opacity = pour > 0 && pour < 1 ? .8 * (1 - p) : 0; }); sp.forEach((s, i) => s.scale.setScalar(1.2 + ease.out(seg(u, .35 + i * .05, .9)) * 1.3 * grow)); };
   },
   play5(g) { // 꼭대기에 "끝"이라고 적힌 문이 보이는 긴 계단
-    kit(g, 'Stairs_Exterior_Straight', -.3, 0, -.5, [1.1, 1.25, .9]); kit(g, 'Stairs_Exterior_Straight', -.3, 1.25, -2.3, [1.1, 1.25, .9]); const h = put(g, new T.PlaneGeometry(2.1, 1.9), new T.MeshBasicMaterial({ color: 0x0c0a08 }), -.3, HT - .03, -2.9); h.rotation.x = Math.PI / 2; h.castShadow = false;
-    board(g, '끝', -.3, 2.72, -2.5, .7); const gl = halo(g, GOLD, 1.6, -.3, 2.6, -2.4, .35); kit(g, 'Bench', 1.3, 0, -.1, [.42, .85, .85], -.5);
-    let pk = -1; g.act = i => { pk = i; return i ? { ms: 500, lane: 1.0, duck: .4 } : { ms: 600, lane: -.3, duck: -1.2, shake: .25 }; };
+    const st = M(0xa89a82, { map: rep(TX.brick, 1, 1), roughness: 1 }); for (let i = 0; i < 3; i++) { kit(g, 'Stairs_Exterior_Straight', -.3, i * 1.25, -.5 - i * 1.8, [1.1, 1.25, .9]); if (i) box(g, 1.9, i * 1.25, 1.8, st, -.3, i * .625, -.5 - i * 1.8); } box(g, 2.2, 3.75, 1.1, st, -.3, 1.875, -5.55); // 세 층을 이은 계단과 꼭대기 단
+    const dr = item(g, -.3, 3.75, -5.5); kit(dr, 'DoorFrame_Round_Brick', 0, 0, 0, 1); kit(item(dr, -.56, 0, 0), 'Door_4_Round', 0, 0, 0, 1); board(g, '끝', -.3, 4.85, -5.25, 1.1); const gl = halo(g, GOLD, 3.4, -.3, 4.9, -5.7, .35); kit(g, 'Bench', 1.3, 0, -.1, [.42, .85, .85], -.5);
+    g.act = i => ({ ms: 50, up: { x: -.3, z: .4, n: i ? 6 : 13.5, ms: i ? 300 : 240, tilt: .1, down: i } }); // 끝까지 오른다 · 중간까지 올랐다가 돌아서 내려온다
     g.tick = t => { gl.material.opacity = .3 + Math.sin(t * 2.5) * .1; };
   },
   want2(g) { // 이름이 빼곡히 새겨진 돌벽과, 다들 들렀다는 방
@@ -921,7 +921,7 @@ Object.assign(PROPS, {
     const wl = kit(g, 'Wall_UnevenBrick_Straight', -1.4, 0, -1.0, 1, .5 + Math.PI), np = put(wl, new T.PlaneGeometry(1.84, 2.3), M(0xffffff, { map: nt, transparent: true }), 0, 1.5, -.212); np.rotation.y = Math.PI; np.castShadow = false; // 벽돌 벽(두께 있는 모델)에 새긴 이름
     const rm = kit(g, 'Wall_UnevenBrick_Door_Round', 1.4, 0, -.9, 1, -.5); kit(rm, 'DoorFrame_Round_Brick', 0, 0, .02, 1); const hg = item(rm, -.56, 0, .03); kit(hg, 'Door_4_Round', 0, 0, 0, 1); hg.rotation.y = 1.7; // 문 뚫린 벽 너머로 방 안이 보인다
     kit(rm, 'Wall_UnevenBrick_Straight', 0, 0, -1.9, 1, Math.PI, 0x8a7a70); kit(rm, 'Bookcase_2', -.45, 0, -1.5, .8, .2); kit(rm, 'Table_Large', .1, 0, -.9, [.4, 1, .6]); kit(rm, 'CandleStick_Triple', .1, .81, -.9, 1.1); const fs = flame(rm, .1, 1.4, -.9, .8), L = new T.PointLight(0xffc070, 5, 4, 1.5); L.position.set(0, 1.5, -.6); rm.add(L); const gl = halo(rm, 0xffd98a, 1.6, 0, 1.2, -.3, .25);
-    let pk = -1; g.act = i => { pk = i; return i ? { ms: 300, lane: .1 } : { ms: 900, lane: 0, go: { x: .55, z: .7, yaw: .42, ms: 800 } }; }; // 들르면 문 앞까지 가서 방 안을 들여다본다
+    let pk = -1; g.act = i => { pk = i; return i ? { ms: 300, lane: .1 } : { ms: 1500, into: { x: 1.35, z: -.8 }, go: { x: .7, z: .4, yaw: .42, ms: 900 } }; }; // 들르면 문 앞에서 방 안을 보고 들어간다
     g.tick = (t, u) => { flick(fs, t); gl.material.opacity = .15 + Math.sin(t * 2.4) * .05; L.intensity = 5 + (pk ? 0 : u * 4); };
   },
   want4(g) { // 책을 펴고 긴 이야기를 시작한 이야기꾼과 빈 긴 의자
@@ -936,10 +936,17 @@ Object.assign(PROPS, {
     g.act = i => i ? { ms: 500, lane: 1.0 } : { ms: 700, lane: -.35 }; g.tick = t => q.forEach(a => a.mix.setTime(t));
   },
 });
-const FX = { dark: { dark: .95 }, mood: { sky: 1, tilt: .32 }, dark2: { dark: .95 }, dark3: { dark: .95 }, dark4: { dark: .95 }, dark5: { dark: .92 }, toll5: { dark: .9 }, mood2: { dark: .75 },mood5: { dark: .35 },fall3: { duck: .6 } };
+const FX = { dark: { dark: .95 }, mood: { sky: 1, tilt: .32 }, dark2: { dark: .95 }, dark3: { dark: .95 }, dark4: { dark: .95 }, dark5: { dark: .92 }, toll5: { dark: .9 }, mood2: { dark: .75 },mood5: { dark: .35 },fall3: { duck: .6 }, play5: { sky: 1, tilt: .23 } };
+
+// 끝 벽의 문으로 가지 않는 선택지에는 문을 세우지 않는다. { 장면: { 선택지: 그 길에 달 번호표 자리(소품 기준 미터), 뒤돌아 나가는 길은 null } }
+export const NODOOR = {
+  toll: { 0: null }, body: { 1: null }, fight: { 2: null }, dark: { 1: null }, body4: { 1: null }, dark3: { 1: null }, fall4: { 1: null }, fall5: { 1: null },
+  dark4: { 0: [0, 2.55, -.5], 1: null }, body2: { 0: [-.85, 1.5, -.6], 1: [1.05, .8, -.1] }, play5: { 0: [.62, 4.9, -5.2], 1: [-.3, 1.6, -1.6] },
+  art2: { 0: [-1.16, 2.25, 0] }, art4: { 0: [-1.85, 1.35, -.35] }, mood5: { 0: [0, .3, -.3] }, want2: { 0: [1.3, 2.75, -.7] },
+};
 
 export function createScene(cv, speed0 = 1) {
-  const S = { act: 0, duck: 0, stop: 0, tilt: 0, camZ: 0, camX: 0, yaw: 0, end: 7, doors: 0, hot: -1, pick: -1, open: 0, flash: 1, dark: 0, sky: 0, peek: 0, shake: 0, prop: null, rise: 0, theme: 0, glowAll: 0, pics: [], lift: 0 };
+  const S = { act: 0, duck: 0, stop: 0, tilt: 0, camZ: 0, camX: 0, yaw: 0, end: 7, doors: 0, hot: -1, pick: -1, open: 0, flash: 1, dark: 0, sky: 0, peek: 0, shake: 0, prop: null, rise: 0, theme: 0, glowAll: 0, pics: [], lift: 0, up: 0, stair: null };
   let t = 0, speed = speed0, tweens = [], W = 1, H = 1, propBack = 0; // propBack: 좁은 화면에서 소품을 더 물려 세운 거리
   const drop = () => { const old = tweens; tweens = []; old.forEach(tw => tw.done()); }; // 버리는 움직임도 기다리던 쪽은 풀어 준다
   const rn = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
@@ -990,7 +997,9 @@ export function createScene(cv, speed0 = 1) {
   const endG = new T.Group(), endM = M(0xffffff, { map: KT('T_UnevenBrick_BaseColor.jpg', 1 / 2.4, 1 / 2.4), roughness: .9 }); sc.add(endG); let doors = [], prop = null;
   const DW = HW - .34, doorX = i => (-1 + (i + .5) * 2 / S.doors) * DW; // 문은 기둥 사이에 든다
   const free = g => { g.traverse(o => o.geometry?.dispose()); g.clear(); };
-  function buildEnd(n) {
+  const pin = (g, no, x, y, z, s) => { const p = new T.Sprite(new T.SpriteMaterial({ map: plate(no), fog: false })); p.scale.set(s, s, 1); p.position.set(x, y, z); p.layers.set(1); p.no = no; g.add(p); }; // 번호표
+  let slot = []; // 선택지 차례 → 문 차례(문이 없으면 -1)
+  function buildEnd(n, nos = []) { // nos: 문마다 달 번호
     free(endG); doors = [];
     const hw = Math.min(.62, 2 * DW / n * .36), dh = Math.min(2.5, 1.35 + hw * 1.75), wall = new T.Shape([[-HW, 0], [HW, 0], [HW, HT], [-HW, HT]].map(p => new T.Vector2(...p)));
     for (let i = 0; i < n; i++) wall.holes.push(arch(doorX(i), hw, dh));
@@ -1002,7 +1011,7 @@ export function createScene(cv, speed0 = 1) {
       const hinge = new T.Group(); hinge.position.set(x - hw, 0, .03); endG.add(hinge); kit(hinge, ['Door_2_Round', 'Door_4_Round', 'Door_8_Round'][(i + n) % 3], 0, 0, 0, [sx, sy, 1]); // 쇠 장식 달린 나무 문
       const back = put(endG, new T.PlaneGeometry(hw * 2 + 1.6, dh + 1), new T.MeshBasicMaterial({ color: 0xfff2c8, fog: false }), x, dh / 2, -.7); back.visible = back.castShadow = false;
       const gap = halo(endG, 0xffd98a, 1, x, .1, .12, 0); gap.scale.set(hw * 3.2, 1.3, 1);
-      if (n > 1) { const p = new T.Sprite(new T.SpriteMaterial({ map: plate(i + 1), fog: false })); const ps = Math.min(.44, 4 * DW / n * .42); p.scale.set(ps, ps, 1); p.position.set(x, dh + .2 + ps / 2, .2); p.layers.set(1); endG.add(p); }
+      if (nos.length) { const ps = Math.min(.44, 4 * DW / n * .42); pin(endG, nos[i], x, dh + .2 + ps / 2, .2, ps); }
       doors.push({ hinge, frameM, back, gap, x });
     }
   }
@@ -1022,7 +1031,8 @@ export function createScene(cv, speed0 = 1) {
     // 카메라: 걸음마다 위아래로 흔들리고, 고른 문 쪽으로 몸을 돌린다. 아래를 UI가 덮는 만큼 지평선을 올린다. 세로 화면은 시야를 넓혀 문이 다 들어오게
     const l = S.lift, a = W / (H * (1 + l)), sh = S.shake * .09;
     cam.aspect = a; cam.fov = a > 1.1 ? 60 : clamp(2 * Math.atan(Math.tan(.55) / a) * 180 / Math.PI, 60, 100); cam.setViewOffset(W, H * (1 + l), 0, H * l, W, H);
-    cam.position.set(S.camX + (R() - .5) * sh, EYE - S.duck * .55 + Math.sin(S.camZ * Math.PI * 2) * .045 + Math.sin(t * 1.6) * .008 + (R() - .5) * sh, cz); cam.rotation.set(S.tilt, -S.yaw * 1.15, Math.sin(S.camZ * Math.PI) * .006);
+    const sk = S.stair ? clamp((S.stair.z - S.stop * CL - PD - propBack - cz) / .36, 0, 15) : 0, sf = sk % 1, su = S.up + (sk - sf + ease.io(clamp(sf * 1.6))) * .25; // 계단: 한 단(깊이 .36, 높이 .25)마다 딛고 올라선다
+    cam.position.set(S.camX + Math.sin(sk * Math.PI) * .05 + (R() - .5) * sh, su + EYE - S.duck * .55 + Math.sin(S.camZ * Math.PI * 2) * .045 + Math.sin(t * 1.6) * .008 + (R() - .5) * sh, cz); cam.rotation.set(S.tilt, -S.yaw * 1.15, Math.sin(S.camZ * Math.PI) * .006 + Math.sin(sk * Math.PI) * .012);
     const bk = S.back ? 10 * CL : 0; tun.position.z = -Math.floor(S.camZ) * CL + bk; tor.position.z = -Math.floor(S.camZ / 2) * 2 * CL + bk; // 뒤돌아 나갈 때는 복도를 등 뒤로 옮겨 깐다
     for (const [L, fs, k] of fires) { const f = 1 + Math.sin(t * 11 + k * 2.1) * .12 + Math.sin(t * 23 + k) * .06; L.intensity = 10 * f * br; fs.forEach((s, i) => { const b = i % 2 ? 1.7 : .55; s.scale.set(b * f, b * f * (i % 2 ? 1 : 1.35), 1); s.material.opacity = (i % 2 ? .28 : 1) * (1 - S.dark * .7); }); }
     hemi.intensity = (LOOK === 'c' ? .85 : LOOK === 'd' ? 1.15 : .3) * br + S.sky * .45; moon.intensity = S.sky * 1.6; moon.position.set(2, 8, cz - 2); moon.target.position.set(0, 0, cz - 4);
@@ -1048,29 +1058,39 @@ export function createScene(cv, speed0 = 1) {
     S,
     tint: i => `rgb(${THEMES[i % THEMES.length].join(',')})`, // 창이 머금을 복도 색
     fast(k) { speed = speed0 * k; },
-    hot(i) { S.hot = i; },
+    hot(i) { S.hot = i < 0 ? -1 : slot[i] ?? i; },
     // 새 복도로 걸어 들어가 끝 벽 앞에 서고, 상황을 눈앞에 세운다
     async enter(name, n, theme, pics = []) {
-      Object.assign(S, { exit: 0, pics, camX: 0, yaw: 0, pick: -1, open: 0, hot: -1, doors: n, theme, prop: name, rise: 1, act: 0, duck: 0, stop: S.camZ + 5.1, end: S.camZ + 9.1, glowAll: 0 }); // 문은 멀리, 상황은 선 자리 바로 앞(PD)
-      buildEnd(n); setProp(name, pics.map((style, d) => [doorX(d), style])); if (prop?.wall) S.end = S.stop + 2.5; // 문에 다는 표지는 가까이서 본다
+      Object.assign(S, { exit: 0, pics, camX: 0, yaw: 0, pick: -1, open: 0, hot: -1, doors: n, theme, prop: name, rise: 1, act: 0, duck: 0, up: 0, stair: null, stop: S.camZ + 5.1, end: S.camZ + 9.1, glowAll: 0 }); // 문은 멀리, 상황은 선 자리 바로 앞(PD)
+      setProp(name, pics.map((style, d) => [doorX(d), style]));
+      const nd = NODOOR[name] || {}, nos = []; slot = pics.map((o, d) => o in nd ? -1 : nos.push(d + 1) - 1); S.doors = pics.length ? nos.length : n;
+      buildEnd(S.doors, n > 1 ? nos : []); pics.forEach((o, d) => nd[o] && pin(prop, d + 1, ...nd[o], .34)); if (prop?.wall) S.end = S.stop + 2.5; // 문에 다는 표지는 가까이서 본다
       const fx = FX[name] || {};
       await Promise.all([tween({ camZ: S.camZ + 5.1 }, 1500), tween({ flash: 0 }, 500, ease.out), tween({ dark: fx.dark || 0, sky: fx.sky || 0, peek: fx.peek || 0, tilt: fx.tilt || 0, duck: fx.duck || 0 }, 1200)]);
       if (name === 'fall' || prop?.jolt) { S.shake = 1; tween({ shake: 0 }, 500, ease.out); }
     },
     // 고른 문 쪽으로 몸을 돌리고, 문이 열리고, 걸어 들어가며 빛
     // oi: 고른 선택지의 원래 번호. 상황이 그 선택대로 움직인 뒤(act), 옆으로 비켜 지나가(lane) 문으로 든다
+    // up: 계단을 오른다. { x, z: 첫 단 앞, n: 오를 단 수, ms: 한 단 시간, tilt, down: 돌아서 내려오기 }. rise: 탄 것과 함께 act 동안 올라갈 높이(미터)
     async leave(i, oi) {
-      const x = S.doors > 1 ? doorX(i) : 0, front = prop && !prop.wall, r = front && prop.act?.(oi, x) || {}, lane = !front || r.through ? 0 : r.lane ?? (r.side || ((r.go?.x || x) < 0 ? -1 : 1)) * 1.5;
-      if (r.back) S.hot = -1; else S.pick = S.hot = i;
+      const k = slot[i] ?? i, x = S.doors > 1 && k >= 0 ? doorX(k) : 0, front = prop && !prop.wall, r = front && prop.act?.(oi, x) || {}, lane = !front || r.through ? 0 : r.lane ?? (r.side || ((r.go?.x || x) < 0 ? -1 : 1)) * 1.5;
+      const gone = r.rise || r.into; // 탄 것이나 들어간 곳에서 바로 사라진다
+      for (const g of [endG, prop]) g?.children.forEach(o => { if (o.no) o.visible = false; }); // 고른 뒤에는 번호표를 거둔다
+      if (k < 0) S.hot = -1; else S.pick = S.hot = k;
       if (r.shake) { S.shake = r.shake; tween({ shake: 0 }, (r.ms || 300) + 500, ease.out); }
       // go: 고른 것 앞으로 먼저 간다. { x, z: 소품 자리 기준으로 설 곳(미터, +z가 처음 서 있던 쪽), duck: 앉기 1 · 눕기 1.9, tilt: 올려다보기 +, yaw: 오른쪽 +, ms }. 행동(act)이 끝나면 일어나 문으로 간다
-      const go = !r.back && front && r.go;
+      const go = !r.back && front && r.go, turn = async () => { await tween({ yaw: Math.PI / 2.3, duck: 0, tilt: 0 }, 450, ease.in); S.back = 1; await tween({ yaw: Math.PI / 1.15 }, 450, ease.out); };
       if (go) await tween({ camX: go.x || 0, camZ: S.stop + (PD + propBack - (go.z ?? 1.2)) / CL, yaw: go.yaw || 0, duck: go.duck || 0, tilt: go.tilt || 0 }, go.ms || 700);
-      await Promise.all([tween({ act: 1, yaw: go ? go.yaw || 0 : r.back ? 0 : r.yaw ?? x / HW * .12, dark: r.dark ?? S.dark }, r.ms || 250), !go && r.tilt && tween({ tilt: r.tilt }, 500)]);
-      if (go) await tween({ duck: 0, tilt: 0, yaw: 0 }, 350);
+      await Promise.all([tween({ act: 1, yaw: go ? go.yaw || 0 : r.back ? 0 : r.yaw ?? x / HW * .12, dark: r.dark ?? S.dark }, r.ms || 250), !go && r.tilt && tween({ tilt: r.tilt }, 500), r.rise && tween({ up: r.rise }, r.ms), gone && wait(r.ms - 600).then(() => Promise.all([tween({ flash: 1 }, 500, ease.in), r.into && tween({ camX: r.into.x, camZ: S.stop + (PD + propBack - r.into.z) / CL }, 600, ease.in)]))]);
+      if (go && !gone) await tween({ duck: 0, tilt: 0, yaw: 0 }, 350);
       if (r.back) { // 가던 길을 버린다: 뒤돌아서 온 길로 걸어 나간다
-        await tween({ yaw: Math.PI / 2.3, duck: 0, tilt: 0 }, 450, ease.in); S.back = 1; await tween({ yaw: Math.PI / 1.15 }, 450, ease.out); await Promise.all([tween({ camZ: S.camZ - 1.3 }, 900, ease.in), wait(480).then(() => tween({ flash: 1 }, 400, ease.in))]); S.back = 0;
-      } else {
+        await turn(); await Promise.all([tween({ camZ: S.camZ - 1.3 }, 900, ease.in), wait(480).then(() => tween({ flash: 1 }, 400, ease.in))]); S.back = 0;
+      } else if (r.up) {
+        const u = r.up, at = k => S.stop + (PD + propBack - u.z + k * .36) / CL, ms = u.n * u.ms, line = t => t, out = ms => wait(ms - 450).then(() => tween({ flash: 1 }, 430, ease.in));
+        S.stair = u; await tween({ camX: u.x, camZ: at(0), yaw: 0, tilt: u.tilt }, 900);
+        await Promise.all([tween({ camZ: at(u.n) }, ms, line), !u.down && out(ms)]);
+        if (u.down) { await wait(300); await turn(); await Promise.all([tween({ camZ: at(-1), tilt: .12 }, ms, line), out(ms)]); S.back = 0; }
+      } else if (!gone) {
         if (front) await tween({ camZ: S.stop + PD / CL + .3, camX: lane, yaw: -lane * .16, duck: r.duck || 0 }, 800, ease.in);
         await Promise.all([tween({ camZ: S.end - .3, camX: x, yaw: 0, duck: 0, tilt: 0 }, front ? 600 : 900, front ? t => t : ease.in), tween({ open: 1 }, 600), wait(front ? 260 : 560).then(() => tween({ flash: 1 }, 340, ease.in))]);
       }

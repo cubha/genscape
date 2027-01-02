@@ -12,7 +12,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
   assert.ok(await p.evaluate(() => document.getElementById('view').getBoundingClientRect().height > innerHeight * .9), '제목 화면에서 복도가 화면 전체에 깔리지 않음');
   if (out) await p.screenshot({ path: `${out}/${n}-0-title.png` });
   // 퀘스트 배너: 빠른 시험에서는 금세 지나가므로 뜨는 순간을 기록한다
-  await p.evaluate(() => { const b = document.getElementById('ban'); window.seen = []; new MutationObserver(() => { const k = b.querySelector('.k'); if (k) { const r = b.getBoundingClientRect(); seen.push([k.textContent, k.textContent !== '퀘스트 완료' || /^AI 추천 게임 \d+개( → \d+개| 그대로)$/.test(b.querySelector('.cut')?.textContent), getComputedStyle(b).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth]); } }).observe(b, { childList: true }); });
+  await p.evaluate(() => { const b = document.getElementById('ban'); window.seen = []; new MutationObserver(() => { const k = b.querySelector('.k'); if (k) { const r = b.getBoundingClientRect(); seen.push([k.textContent, k.textContent !== '퀘스트 완료' || (!b.querySelector('.ans') || /^AI \d+곳 (모두|중 \d+곳이) 이런 게임을 추천$/.test(b.querySelector('.ans b').textContent)) && !/\d+개/.test(b.textContent), getComputedStyle(b).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth]); } }).observe(b, { childList: true }); });
   const total = await p.textContent('#left'); await p.click('#go'); await p.click('#next'); await p.click('#next'); // 아무것도 고르지 않으면 원래 미로
   let steps = 0;
   for (; ; steps++) {
@@ -21,6 +21,7 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
     await p.waitForTimeout(500); // 선택지가 떠오르는 움직임이 끝난 뒤 잰다
     const bs = p.locator('.opt'), cnt = await bs.count(), k = steps === 0 ? Math.min(first, cnt - 1) : rest < 0 ? cnt - 1 : 0; // 첫 장면이 둘로 가르는 장면이면 마지막 것
     assert.ok(await p.evaluate(() => document.getElementById('bar').getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight), '상태 띠가 화면 밖으로 밀림');
+    if (!steps) assert.ok(await p.evaluate(() => { const o = document.getElementById('path'), add = Array.from({ length: 40 }, () => { const e = o.lastElementChild.cloneNode(true); o.append(e); return e; }), ok = document.getElementById('bar').getBoundingClientRect().bottom <= innerHeight; add.forEach(e => e.remove()); return ok; }), '오래 걸으면 걸어온 길이 화면 밖으로 밀림');
     // 선택 판(명세 변경 2026-12-31): 여섯 개까지는 굴리지 않고 한 화면에 다 보인다. 그보다 많을 때만 안에서 굴리고 더 보기 단추가 뜬다. 판은 화면 밖으로 나가지 않는다
     assert.ok(await p.evaluate(() => { const o = document.getElementById('opts'), r = o.getBoundingClientRect(), rows = 6, over = o.children.length > rows; return r.bottom <= innerHeight && over === (o.scrollHeight > o.clientHeight + 1) && over === !document.getElementById('more').hidden && [...o.children].slice(0, rows).every(x => { const q = x.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && x.scrollHeight <= x.clientHeight + 1; }); }), '선택 판: 여섯 개까지 다 보이고 글이 칸 밖으로 넘치지 않는다');
     assert.ok(await p.evaluate(() => document.getElementById('bar').getBoundingClientRect().height > 0 && document.querySelectorAll('#prog .pg').length <= 2), '상태 띠의 살피는 항목은 둘까지');
@@ -32,11 +33,11 @@ for (const [w, h, n, first, rest] of [[1280, 800, 'd', 0, 0], [390, 640, 'm', 3,
     await bs.nth(k).click();
   }
   await p.waitForTimeout(600);
-  const seen = await p.evaluate(() => window.seen); assert.ok(seen.every(x => x[1]), '완료 배너에 남은 게임 수의 변화가 없음'); assert.ok(seen.every(x => x[2]), '배너가 선택을 막거나 화면을 넘침'); for (const x of seen) banners.add(x[0]); assert.equal(await p.locator('#ban > *').count(), 0, '출구에서 배너가 남음');
+  const seen = await p.evaluate(() => window.seen); assert.ok(seen.every(x => x[1]), '완료 배너의 AI 답 형식이 다르거나 게임 수가 나옴'); assert.ok(seen.every(x => x[2]), '배너가 선택을 막거나 화면을 넘침'); for (const x of seen) banners.add(x[0]); assert.equal(await p.locator('#ban > *').count(), 0, '출구에서 배너가 남음');
   const name = await p.textContent('#top'), asks = await p.locator('.slide').first().locator('.ai li').count(), text = await p.innerText('#exit');
   const go = await p.$('.btn.go'), href = go && await go.getAttribute('href');
   console.log(n, '출구:', name, '| 추천한 AI', asks, '|', (await p.innerText('#read')).replace(/\n/g, ', '), '|', go ? await go.textContent() : '버튼 없음', href || '');
-  assert.ok(steps >= 4 && steps <= 32, '갈림길 수'); assert.ok((await p.locator('#read li').count()) >= 1 && (await p.locator('#read li').evaluateAll(a => a.every(li => li.querySelectorAll('.pick span').length >= 1 && li.querySelector('.tag')))), '항목마다 읽은 뜻과 그렇게 읽힌 답'); assert.doesNotMatch(await p.innerText('#read'), / 또는 /, '갈린 답을 또는으로 잇지 않는다'); assert.doesNotMatch(await p.innerText('#read') + '\n' + await p.innerText('#path'), /다$/m, '선택 기록은 구어체로 적지 않는다'); // 마지막 '출구로 나간다' 포함, 순서는 판마다 다름
+  assert.ok(steps >= 4 && steps <= 32, '갈림길 수'); assert.ok((await p.locator('#read li').count()) >= 1 && (await p.locator('#read li').evaluateAll(a => a.every(li => li.querySelectorAll('.pick span').length >= 1 && li.querySelector('.tag') && (li.id === 'loose' || /\d개/.test(li.querySelector('.cnt').textContent))))), '항목마다 읽은 뜻과 그렇게 읽힌 답'); assert.doesNotMatch(await p.innerText('#read'), / 또는 /, '갈린 답을 또는으로 잇지 않는다'); assert.doesNotMatch(await p.innerText('#read') + '\n' + await p.innerText('#path'), /다$/m, '선택 기록은 구어체로 적지 않는다'); // 마지막 '출구로 나간다' 포함, 순서는 판마다 다름
   // 결과창(명세 변경 2026-12-31 밤): 질문이 제목, 그 아래 AI 몇 곳의 대답인지, 오른쪽에 주차·AI·순서. 추천한 AI 수가 제목과 같다
   assert.ok(name.length > 0); assert.ok(asks >= 1 && asks <= 6);
   const head = await p.locator('.slide').first().locator('header').innerText(); assert.match(head, /“.+”/); assert.match(head, asks === 6 ? /AI 6곳 모두 추천/ : new RegExp(`AI 6곳 중 ${asks}곳 추천`));

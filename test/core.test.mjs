@@ -162,6 +162,7 @@ test('길잡이 말투는 한 가지다(-까요·-나요 없음), 걸러 낸 길
 });
 
 test('label: 한글명 (영어명), 한쪽만 있으면 가진 이름만', () => {
+  assert.equal(label('Silent Hill 2 (콘텐츠 2)'), 'Silent Hill 2'); assert.equal(label('붉은사막 (게임)'), '붉은사막'); // AI 답변에서 묻어 온 군말
   assert.equal(label('엘든 링', 'ELDEN RING'), '엘든 링 (ELDEN RING)');
   assert.equal(label('Albion Online', '알비온 온라인'), '알비온 온라인 (Albion Online)');
   assert.equal(label('팰월드', 'Palworld / 팰월드'), '팰월드 (Palworld)');
@@ -283,12 +284,13 @@ test('상태 띠: 한 번 답한 항목은 점 하나가 차고, 정해지면 �
   const b = say(a, 'bag', '걸으면서 꺼내 든다'); assert.deepEqual(F.prog(b), [{ q: 'bag', name: '기기', n: 2, of: 3 }]);
 });
 
-// 명세 변경 2027-01-02: 길 찾는 중에는 GenRank 질문을 띄우지 않고, 남은 AI 추천 게임 수의 변화만 알린다
-test('퀘스트: 처음 답하면 시작, 정해지면 완료와 남은 게임 수의 변화, 갈리면 알리지 않는다', () => {
+// 명세 변경 2027-01-02(사용자 지적): 완료 배너에는 게임 이름도 남은 게임 수도 없다. 취향과 이어진 질문, 추천한 AI 수만 알린다
+test('퀘스트: 처음 답하면 시작, 정해지면 완료와 이어진 질문, 갈리면 알리지 않는다', () => {
   const o = F.start(), a = pick(o, 'who', '같이 가자고 부른다'), b = pick(a, 'who', '같이 가자고 부른다');
-  assert.deepEqual(F.quest(o, a), { q: 'who' }); assert.deepEqual(F.quest(a, b), { q: 'who', got: '여럿이 하는 게임', from: o.left.length, to: b.left.length }); assert.ok(b.left.length < o.left.length);
-  const m = pick(o, 'bag', '책상 위 컴퓨터를 챙긴다'); assert.equal(F.quest(m, say(m, 'bag', '걸으면서 꺼내 든다')), null);
-  for (let k = 0; k < 300; k++) { let p = null; roam(k, (R, s) => { if (p) { const q = R.quest(p, s); assert.equal(!!q?.got, s.asked.length > p.asked.length); if (q) assert.ok(QUESTS[q.q], q.q); if (q?.got) { assert.equal(q.from, p.left.length); assert.equal(q.to, s.left.length); assert.ok(q.to > 0 && q.to <= q.from); } } p = s; }); }
+  assert.deepEqual(F.quest(o, a), { q: 'who' }); const { ai, ...done } = F.quest(a, b); assert.deepEqual(done, { q: 'who', got: '여럿이 하는 게임' });
+  assert.ok(F.Q.who.opts[0].idx.some(i => F.QS[i] === ai.q)); assert.ok(b.left.length < o.left.length);
+  assert.match(ai.q, /친구랑/); const m = pick(o, 'bag', '책상 위 컴퓨터를 챙긴다'); assert.equal(F.quest(m, say(m, 'bag', '걸으면서 꺼내 든다')), null);
+  for (let k = 0; k < 300; k++) { let p = null; roam(k, (R, s) => { if (p) { const q = R.quest(p, s); assert.equal(!!q?.got, s.asked.length > p.asked.length); if (q) assert.ok(QUESTS[q.q], q.q); } p = s; }); }
   assert.ok([...Object.keys(F.Q).filter(q => q !== 'sign'), 'what'].every(q => QUESTS[q]?.length === 2));
 });
 
@@ -404,4 +406,19 @@ test('자료: 분류표(steam-ids.json, tags.json)에 없는 이름은 나오지
   const read = f => JSON.parse(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), ids = read('steam-ids.json'), tags = read('tags.json');
   assert.deepEqual(D.R.filter(g => !(g[0] in ids) && !(g[0] in tags)).map(g => g[0]), []);
   const toll = D.QS.findIndex(q => /무과금/.test(q)); assert.deepEqual(D.R.filter(g => toll in g[1] && g[2] && ![945360, 1794680].includes(g[2])).map(g => g[0]), []);
+});
+test('퀘스트 완료의 AI 답: 실제 기록에서 그 질문에 그 취향의 게임을 추천한 AI 수이고, 게임 이름은 담지 않는다', () => {
+  let shown = 0, none = 0;
+  for (let k = 0; k < 300; k++) { let p = null; roam(k, (R, s) => {
+    const q = p && R.quest(p, s); p = s; if (!q?.got) return; const d = s.dec.at(-1);
+    if (d.kind !== 'has') return assert.equal(q.ai, null);
+    if (!q.ai) return none++; assert.deepEqual(Object.keys(q.ai), ['q', 'n', 'of']); const i = R.QS.indexOf(q.ai.q), os = d.w.map(w => R.Q[d.q].opts[w]), ais = new Set(); shown++; assert.ok(os.some(o => o.idx?.includes(i)), q.ai.q);
+    for (const g of D.R) if (os.some(o => (o.hit || o.f)(g))) for (const [a] of D.P[g[0]][i] || []) ais.add(a);
+    assert.equal(q.ai.n, ais.size); assert.ok(q.ai.n >= 1 && q.ai.n <= q.ai.of);
+  }); }
+  assert.ok(shown > 300, `${shown} ${none}`);
+});
+test('문을 세우지 않는 선택지: 장면과 선택지가 실제로 있다', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../public/scene.js', import.meta.url), 'utf8'), N = new Function('return ' + src.match(/export const NODOOR = (\{[\s\S]*?\n\});/)[1])();
+  for (const [name, o] of Object.entries(N)) { const q = F.Q[name] ? name : name.replace(/\d$/, ''), n = F.Q[name] ? F.Q[name].opts.length : F.ALT[q].find(a => a[2] === name)[1].length; for (const i of Object.keys(o)) assert.ok(+i < n, `${name} ${i}`); }
 });

@@ -24,7 +24,7 @@ export const span = w => { const [a, b] = [w[0], w.at(-1)], m = a.slice(0, a.las
 const HAN = /[가-힣]/, LAT = /[A-Za-z]{2}/, clean = s => s.replace(/[™®]/g, '').replace(/\s+/g, ' ').trim();
 // 표시 이름: 한글명 (영어명). 한쪽만 확인되면 가진 이름만. steam = 스팀 상점 이름, w = [한글 라벨, 영어 라벨, 공식 사이트]
 export function label(name, steam, w = []) {
-  const n = clean(name), st = steam ? clean(steam) : '', stLat = clean(st.replace(/[가-힣]+/g, ' ').replace(/^[\s/]+|[\s/]+$/g, ''));
+  const n = clean(name.replace(/ \([^)]*(?:게임|콘텐츠(?: \d)?)\)$/, '')), st = steam ? clean(steam) : '', stLat = clean(st.replace(/[가-힣]+/g, ' ').replace(/^[\s/]+|[\s/]+$/g, ''));
   const ko = HAN.test(n) ? n : w[0] && HAN.test(w[0]) ? clean(w[0]) : HAN.test(st) && !LAT.test(st) ? st : '';
   const en = !HAN.test(n) ? n : LAT.test(stLat) ? stLat : w[1] && !HAN.test(w[1]) ? clean(w[1]) : '';
   return ko && en && !ko.toLowerCase().includes(en.toLowerCase()) ? `${ko} (${en})` : ko || en;
@@ -40,6 +40,9 @@ const short = t => t.replace(/(?<![는은]) (게임|그래픽|분위기|배경)$
 export const tagOf = x => x.kind === 'any' ? `${x.tags.map(short).join(' · ')} 중 하나 이상`
   : x.kind === 'free' ? `${x.name} ${x.mixed ? '다양' : '무관'}`
   : x.kind === 'not' ? `${x.tags.join(' · ')} 제외` : x.tags.join(' · ');
+
+// 한 취향을 물은 질문이 여럿이면 그 취향만 물은 질문을 먼저 보인다
+const LEAD = ['명작', '요즘 재밌는', '역대 최고의 인디', '역대 최고의 PC', '역대 최고의 콘솔', '가장 할 만한 모바일', '가장 좋은 VR', '친구랑'];
 
 // rnd(0~1 난수)를 주면 갈림길 순서가 판마다 달라진다. 없으면 늘 같은 순서(시험용)
 export function makeFlow(G, D, N = {}, rnd, FA = {}) {
@@ -150,7 +153,7 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
     art: [['벽 한쪽이 네모난 색 돌로만 찍혀 있습니다. 그 문 너머는 풀도 구름도 온통 네모난 점이라고 합니다.', ['들어가서 걸어 본다', '눈이 아프다. 지나친다'], 'art2', [[0], [1, 2]]],
       [n => `창이 ${two(n)} 나 있습니다. 같은 바깥이 창마다 다르게 보입니다. 하나는 덧문을 닫아야 합니다.`, ['네모난 점으로 보이는 창을 닫는다', '종이 그림처럼 납작하게 보이는 창을 닫는다', '손에 잡힐 듯 입체로 보이는 창을 닫는다'], 'art3', [[1, 2], [0, 2], [0, 1]]],
       ['긴 벽에 붓으로 그린 납작한 그림이 이어집니다. 그림 속 길이 이쪽 바닥까지 칠해져 있습니다.', ['칠해진 길을 따라 그림 속으로 들어가 본다', '힐끗 보고 지나간다'], 'art4', [[1], [0, 2]]],
-      ['흙으로 빚은 상들이 늘어서 있습니다. 뒤로 돌아가면 등까지 빚어져 있습니다.', ['입체로 빚은 것이 좋다. 한 바퀴 돌며 구석구석 본다', '멈추지 않고 지나간다'], 'art5', [[2], [0, 1]]]],
+      ['사람 모양 조각상이 둘 서 있습니다. 그림과 달리 옆모습도 뒷모습도 볼 수 있습니다.', ['그림보다 입체가 좋다. 한 바퀴 돌며 본다', '입체보다 그림이 좋다. 그냥 지나간다'], 'art5', [[2], [0, 1]]]],
     mood: [['쉴 자리가 둘 있습니다. 등불이 환하게 켜진 자리, 촛불 하나 남은 컴컴한 자리.', ['환한 자리에 앉아 쉰다', '컴컴한 자리에 앉아 쉰다'], 'mood2', [[0], [1]]],
       [n => `책 ${n}권이 펼쳐 달라는 듯 세워져 있습니다. 어느 책을 펴시겠습니까?`, ['꽃밭이 그려진 알록달록한 그림책', '검은 표지에 손자국이 찍힌 괴담집', '별과 기계 도면이 가득한 책', '용과 마법사가 싸우는 옛이야기', '옆집 사람이 쓴 평범한 일기'], 'mood3'],
       ['좌판에 낯선 물건이 둘 놓여 있습니다. 불빛 단추가 달린 쇠 장치와 별 무늬가 새겨진 지팡이입니다.', ['쇠 장치를 집어 단추를 눌러 본다', '지팡이를 집어 휘둘러 본다', '둘 다 두고 지나간다'], 'mood4', [[2], [3], [0, 1, 4]]],
@@ -271,11 +274,19 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
     Q, ALT, QS, total: R.length, say, fact,
     // 지금 살피는 항목: 한 번 답했지만 아직 정해지지 않은 것(점 n개 중 of개가 차면 정해진다)
     prog: s => Object.keys(s.votes).filter(q => askable(s, q)).map(q => ({ q, name: Q[q].name, n: s.votes[q].length, of: s.votes[q].length < 2 ? 2 : 3 })),
-    // 퀘스트: a에서 답 하나를 골라 b가 됐을 때 알릴 것. 처음 살피기 시작하면 { q }, 정해지면 { q, got: 읽은 취향, from, to: 남은 게임 수의 변화 }, 그 밖에는 null
+    // 퀘스트: a에서 답 하나를 골라 b가 됐을 때 알릴 것. 처음 살피기 시작하면 { q }, 정해지면 { q, got: 읽은 취향, ai }, 그 밖에는 null
+    // ai: 그 취향을 직접 물은 GenRank 질문 하나와, 그 질문에 이런 게임을 추천한 AI 수. 그런 질문이 없는 취향(그래픽·분위기 등)과 하나로 정해지지 않았거나 제외한 취향은 null. 게임 이름은 출구에서만 보인다
+    answer(b) {
+      const d = b.dec.at(-1); if (d.kind !== 'has') return null;
+      const os = d.w.map(k => Q[d.q].opts[k]), gs = R.filter(g => os.some(o => (o.hit || o.f)(g))), no = alien(b);
+      const lead = i => (LEAD.findIndex(t => QS[i].includes(t)) + 1) || 99, n = i => new Set(gs.flatMap(g => i in g[1] ? D.P[g[0]][i].map(x => x[0]) : [])).size;
+      const x = os.flatMap(o => o.idx || []).filter(i => !no(i)).map(i => [i, n(i)]).filter(x => x[1]).sort((x, y) => lead(x[0]) - lead(y[0]) || y[1] - x[1])[0];
+      return x ? { q: QS[x[0]], n: x[1], of: D.A.length } : null;
+    },
     quest(a, b) {
       const e = b.log.at(-1); if (e.meta) return null;
       if (b.asked.length === a.asked.length) return b.votes[e.q].length === 1 && askable(b, e.q) ? { q: e.q } : null;
-      return { q: e.q, got: tagOf(b.dec.at(-1)), from: a.left.length, to: b.left.length };
+      return { q: e.q, got: tagOf(b.dec.at(-1)), ai: this.answer(b) };
     },
     scene: (s, q) => alt(s, q)?.[2] || q, // 이 판에서 세울 장면(소품) 이름
     where: WHERE, what: where => WHAT.filter(o => R.filter(g => enter(g, where, [o])).length > 5), // 출구가 다섯 이하면 미로가 바로 끝나므로 내놓지 않는다
@@ -284,16 +295,17 @@ export function makeFlow(G, D, N = {}, rnd, FA = {}) {
       const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const os = WHAT.filter(o => what.includes(o.i)), a = where.flatMap(k => WHERE[k].idx), b = os.flatMap(o => o.idx), both = a.filter(i => b.includes(i));
       const qs = [...new Set(os.map(o => o.q).filter(Boolean))], one = qs.length === 1 && os.every(o => o.q); // 고른 종류가 모두 한 항목의 것이면 그 항목의 답이다
-      const said = (q, name, w, list) => ({
-        q, name, kind: list.length > 1 ? 'any' : 'has', tags: list.map(o => o.reads), w, picks: ['초기 선택'], against: [], n: 1, of: 1,
+      const inn = where.length ? R.filter(g => enter(g, where, [])).length : R.length, end = where.length || os.length ? R.filter(g => enter(g, where, os)).length : R.length;
+      const said = (q, name, w, list, before, after) => ({
+        before, after, q, name, kind: list.length > 1 ? 'any' : 'has', tags: list.map(o => o.reads), w, picks: ['초기 선택'], against: [], n: 1, of: 1,
         t: list.map(o => o.reads).join(' · '), split: false, soft: false, src: 'ai' });
       return {
         left: where.length || os.length ? R.filter(g => enter(g, where, os)) : R,
         asked: [...(where.length ? ['bag'] : []), ...(os.length ? NEED : [])], log: [], votes: {},
         mine: both.length ? [both] : [a, b].filter(x => x.length),
         dec: [
-          ...(where.length ? [said('bag', Q.bag.name, where, where.map(k => WHERE[k]))] : []),
-          ...(os.length ? [said(one ? qs[0] : 'what', '찾는 게임', one ? [...new Set(os.map(o => o.k))] : [], os)] : [])],
+          ...(where.length ? [said('bag', Q.bag.name, where, where.map(k => WHERE[k]), R.length, inn)] : []),
+          ...(os.length ? [said(one ? qs[0] : 'what', '찾는 게임', one ? [...new Set(os.map(o => o.k))] : [], os, inn, end)] : [])],
         v: rnd ? { sign: Math.floor(rnd() * 3) } : {}, ord: rnd ? Object.fromEntries(Object.keys(Q).map(q => [q, mix([0, ...ALT[q].map((_, k) => k + 1)])])) : {} };
     },
     next: nextQ,

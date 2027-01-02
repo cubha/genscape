@@ -193,17 +193,18 @@ function showExit(r, shared) { // shared: 공유받은 결과(고른 길이 없�
     pg.append(prev, pos, next); deck.addEventListener('scroll', upd); new ResizeObserver(upd).observe(slides[0]);
   }
   card.append(deck);
-  // 고른 길: 읽은 취향과 그렇게 읽힌 답. 반대로 고른 답은 흐리게 따로 둔다
+  // 선택 결과: 한 줄 = 반영된 취향, 그렇게 읽힌 행동, 그래서 남은 게임 수. 반대로 고른 답은 흐리게 따로 둔다
   if (!shared) {
-  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '선택 기록')), add(need, el('ol'))); list.id = 'read';
+  const need = add(card, el('div', 'need')), list = (add(need, el('h4', '', '내 선택의 결과')), add(need, el('ol'))); list.id = 'read';
+  const head = el('div', 'hd'); head.append(el('span', '', '반영된 취향'), el('span', '', '고른 행동'), el('span', '', '남은 AI 추천 게임')); list.before(head);
   for (const x of r.reads) {
     const li = add(list, el('li', x.kind === 'has' ? '' : 'soft'));
-    add(li, el('b', 'tag', tagOf(x)));
-    const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', noun(t)))); x.against.forEach(t => pk.append(el('span', 'off', `반대 선택: ${noun(t)}`)));
+    add(li, el('b', 'tag', tagOf(x))); const pk = add(li, el('span', 'pick')); x.picks.forEach(t => pk.append(el('span', '', noun(t)))); x.against.forEach(t => pk.append(el('span', 'off', `반대 선택: ${noun(t)}`)));
+    const cut = add(li, el('span', 'cnt')); cut.append(x.after < x.before ? `${x.before}개 → ` : '', el('b', '', `${x.after}개`), x.after < x.before ? '' : ' 그대로');
   }
   if (r.loose.length) {
-    const li = add(list, el('li', 'soft loose')); li.id = 'loose'; add(li, el('b', 'tag', '결과 미반영'));
-    const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', noun(t))));
+    const li = add(list, el('li', 'soft loose')); li.id = 'loose';
+    add(li, el('b', 'tag', '결과 미반영')); const pk = add(li, el('span', 'pick')); r.loose.forEach(t => pk.append(el('span', '', noun(t))));
   }
   }
   const src = add(card, el('p', 'src'));
